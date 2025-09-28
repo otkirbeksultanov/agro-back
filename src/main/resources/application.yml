@@ -1,0 +1,28 @@
+spring:
+  datasource:
+    url: jdbc:postgresql://localhost:5432/agro
+    username: postgres
+    password: postgres
+    driver-class-name: org.postgresql.Driver
+  jpa:
+    hibernate:
+      ddl-auto: update
+    show-sql: true
+    properties:
+      hibernate:
+        format_sql: true
+
+  security:
+    jwt:
+      secret: mySuperSecretKeyForJwtDontShare_ExtraRandomStuff123456
+      access-expiration-ms: 1800000   # 30 минут
+      refresh-expiration-ms: 604800000 # 7 дней
+
+server:
+  port: 8620
+
+minio:
+  url: http://localhost:9000
+  access-key: minioaccesskey
+  secret-key: miniosecretkey
+  bucket-name: files
