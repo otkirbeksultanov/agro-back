@@ -33,7 +33,13 @@ public class SecurityConfig {
                         .requestMatchers(
                                 "/api/v1/auth/**",
                                 "/api/v1/products/**",
-                                "/api/v1/categories/**"
+                                "/api/v1/categories/**",
+                                // Swagger UI
+                                "/swagger-ui/**",
+                                "/v3/api-docs/**",
+                                "/swagger-resources/**",
+                                "/webjars/**",
+                                "/"
                         ).permitAll()
 
                         .requestMatchers("/api/v1/farmer/**").hasRole("FARMER")
