@@ -1,0 +1,85 @@
+package com.internal.agro.factory;
+
+import com.internal.agro.dto.ExcelProductRow;
+import com.internal.agro.entity.category.Category;
+import com.internal.agro.entity.farmer.FarmerProfile;
+import com.internal.agro.entity.product.Product;
+import com.internal.agro.entity.product.ProductStatus;
+import com.internal.agro.exception.BusinessException;
+import com.internal.agro.repository.CategoryRepository;
+import com.internal.agro.request.CreateProductRequest;
+import com.internal.agro.util.SlugUtil;
+import lombok.RequiredArgsConstructor;
+import org.springframework.stereotype.Component;
+
+import java.util.List;
+import java.util.UUID;
+
+@Component
+@RequiredArgsConstructor
+public class ProductFactory {
+
+    private final CategoryRepository categoryRepository;
+    private final SlugUtil slugUtil;
+
+    public Product fromRequest(CreateProductRequest request, FarmerProfile farmer) {
+        String baseTitle = (request.getTitle() != null && !request.getTitle().trim().isEmpty())
+                ? request.getTitle()
+                : UUID.randomUUID().toString();
+
+        Product product = Product.builder()
+                .title(request.getTitle())
+                .description(request.getDescription())
+                .price(request.getPrice())
+                .stockQuantity(request.getStockQuantity())
+                .unit(request.getUnit())
+                .farmer(farmer)
+                .isActive(true)
+                .sku(request.getSku())
+                .barcode(request.getBarcode())
+                .status(ProductStatus.DRAFT)
+                .minOrderQuantity(request.getMinOrderQuantity() != null ? request.getMinOrderQuantity() : 1)
+                .viewsCount(0)
+                .ordersCount(0)
+                .slug(slugUtil.toUniqueSlug(baseTitle))
+                .build();
+
+        List<Category> categories = categoryRepository.findAllById(request.getCategoryIds());
+        if (categories.size() != request.getCategoryIds().size()) {
+            throw new BusinessException("Некоторые категории не найдены");
+        }
+        product.setCategories(categories);
+
+        return product;
+    }
+
+    public Product fromExcelRow(ExcelProductRow row, FarmerProfile farmer) {
+        String baseTitle = (row.getTitle() != null && !row.getTitle().trim().isEmpty())
+                ? row.getTitle()
+                : UUID.randomUUID().toString();
+
+        Product product = Product.builder()
+                .title(row.getTitle())
+                .description(row.getDescription())
+                .price(row.getPrice())
+                .stockQuantity(row.getStockQuantity())
+                .unit(row.getUnit())
+                .farmer(farmer)
+                .isActive(true)
+                .sku(row.getSku())
+                .barcode(row.getBarcode())
+                .status(ProductStatus.DRAFT)
+                .minOrderQuantity(row.getMinOrderQuantity() != null ? row.getMinOrderQuantity() : 1)
+                .viewsCount(0)
+                .ordersCount(0)
+                .slug(slugUtil.toUniqueSlug(baseTitle))
+                .build();
+
+        if (row.getCategoryIds() != null && !row.getCategoryIds().isEmpty()) {
+            List<Category> categories = categoryRepository.findAllById(row.getCategoryIds());
+            product.setCategories(categories);
+        }
+
+        return product;
+    }
+}

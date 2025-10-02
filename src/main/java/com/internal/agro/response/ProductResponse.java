@@ -1,5 +1,7 @@
 package com.internal.agro.response;
 
+import com.internal.agro.dto.DiscountInfo;
+import com.internal.agro.entity.product.ProductStatus;
 import com.internal.agro.entity.product.UnitType;
 import lombok.*;
 import java.util.List;
@@ -13,12 +15,31 @@ public class ProductResponse {
 
     private Long id;
     private String title;
+    private String shortDescription;
     private String description;
+
     private Double price;
+    private Double finalPrice;
+
     private Integer stockQuantity;
+    private Integer minOrderQuantity;
+
     private UnitType unit;
+
+    private String originRegion;
+    private String originCity;
+    private Boolean deliveryAvailable;
+
     private Boolean isActive;
+    private ProductStatus status;
+
+    private Integer viewsCount;
+    private Integer ordersCount;
+
+    private String slug;
 
     private List<CategoryInfo> categories;
     private List<String> imageUrls;
+
+    private List<DiscountInfo> activeDiscounts;
 }

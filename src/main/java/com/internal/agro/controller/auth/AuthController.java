@@ -1,6 +1,8 @@
 package com.internal.agro.controller.auth;
 
+import com.internal.agro.dto.UserDto;
 import com.internal.agro.entity.User;
+import com.internal.agro.mapper.UserMapper;
 import com.internal.agro.repository.UserRepository;
 import com.internal.agro.request.AuthRequest;
 import com.internal.agro.request.RegisterRequest;
@@ -23,13 +25,14 @@ import java.util.Map;
 
 @RestController
 @RequestMapping("/api/v1/auth")
-@Tag(name = "Auth Controller", description = "Эндпоинты для аутентификации и управления пользователями")
+@Tag(name = "Авторизация", description = "Эндпоинты для аутентификации и управления пользователями")
 @RequiredArgsConstructor
 public class AuthController {
 
     private final AuthService authService;
     private final JwtService jwtService;
     private final UserRepository userRepository;
+    private final UserMapper userMapper;
 
     @PostMapping("/register")
     @Operation(
@@ -99,18 +102,13 @@ public class AuthController {
                     @ApiResponse(responseCode = "401", description = "Пользователь не аутентифицирован")
             }
     )
-    public ResponseEntity<?> getCurrentUser() {
+    public ResponseEntity<UserDto> getCurrentUser() {
         Authentication auth = SecurityContextHolder.getContext().getAuthentication();
         if (auth == null || !auth.isAuthenticated() || auth.getPrincipal().equals("anonymousUser")) {
             return ResponseEntity.status(HttpStatus.UNAUTHORIZED).build();
         }
 
         var user = (User) auth.getPrincipal();
-        return ResponseEntity.ok(Map.of(
-                "id", user.getId(),
-                "fullName", user.getFullName(),
-                "email", user.getEmail(),
-                "roles", user.getRoles().stream().map(r -> r.getName().name()).toList()
-        ));
+        return ResponseEntity.ok(userMapper.toDto(user));
     }
 }
