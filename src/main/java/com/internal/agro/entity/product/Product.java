@@ -57,6 +57,9 @@ public class Product extends Auditable {
     @Column(unique = true)
     private String barcode;
 
+    @Column(columnDefinition = "json")
+    private String additionalInfo;
+
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "farmer_id", nullable = false)
     private FarmerProfile farmer;

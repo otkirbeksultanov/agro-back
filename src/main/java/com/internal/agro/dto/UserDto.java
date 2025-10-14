@@ -1,11 +1,11 @@
 package com.internal.agro.dto;
 
-import java.util.Set;
+import java.util.List;
 
 public record UserDto(
         Long id,
         String fullName,
         String email,
         String phone,
-        Set<String> roles
+        List<String> roles
 ) {}

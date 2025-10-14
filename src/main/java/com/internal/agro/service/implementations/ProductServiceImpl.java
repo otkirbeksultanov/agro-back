@@ -106,7 +106,6 @@ public class ProductServiceImpl implements ProductService {
             product.setCategories(categories);
         }
 
-        // Обновление изображений, если пришли новые
         if (files != null && !files.isEmpty()) {
             product.getImages().clear();
             for (int i = 0; i < files.size(); i++) {

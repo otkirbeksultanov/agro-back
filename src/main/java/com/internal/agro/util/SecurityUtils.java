@@ -9,6 +9,8 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.security.access.AccessDeniedException;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.context.SecurityContextHolder;
+import org.springframework.security.oauth2.core.OAuth2AuthenticatedPrincipal;
+import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.stereotype.Component;
 
 @Component
@@ -18,28 +20,39 @@ public class SecurityUtils {
     private final FarmerProfileRepository farmerProfileRepository;
     private final CustomerProfileRepository customerProfileRepository;
 
-    public User getCurrentUser() {
-        Authentication auth = SecurityContextHolder.getContext().getAuthentication();
-        if (auth == null || !auth.isAuthenticated() || auth.getPrincipal().equals("anonymousUser")) {
+    public String getCurrentUserId() {
+        Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
+
+        if (authentication == null || !authentication.isAuthenticated()) {
             throw new AccessDeniedException("Unauthorized");
         }
-        return (User) auth.getPrincipal();
+
+        Object principal = authentication.getPrincipal();
+
+        if (principal instanceof Jwt jwt) {
+            return jwt.getClaimAsString("sub");
+        }
+
+        if (principal instanceof OAuth2AuthenticatedPrincipal oAuth2Principal) {
+            return oAuth2Principal.getAttribute("sub");
+        }
+
+        throw new IllegalStateException("Unsupported principal type: " + principal.getClass());
     }
 
     public FarmerProfile getCurrentFarmer() {
-        User user = getCurrentUser();
-        return farmerProfileRepository.findByUserId(user.getId())
+        String userId = getCurrentUserId();
+        return farmerProfileRepository.findByUserId(userId)
                 .orElseThrow(() -> new IllegalStateException(
-                        "Farmer profile not found for user " + user.getEmail()
+                        "Farmer profile not found for userId " + userId
                 ));
     }
 
     public CustomerProfile getCurrentCustomer() {
-        User user = getCurrentUser();
-        return customerProfileRepository.findByUserId(user.getId())
+        String userId = getCurrentUserId();
+        return customerProfileRepository.findByUserId(userId)
                 .orElseThrow(() -> new IllegalStateException(
-                        "Customer profile not found for user " + user.getEmail()
+                        "Customer profile not found for userId " + userId
                 ));
     }
 }
-

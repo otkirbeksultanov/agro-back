@@ -1,20 +1,23 @@
 package com.internal.agro.service.implementations;
 
+import com.internal.agro.util.MinioProperties;
 import io.minio.MinioClient;
 import io.minio.PutObjectArgs;
 import io.minio.RemoveObjectArgs;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 import org.springframework.web.multipart.MultipartFile;
 
 import java.util.UUID;
 
 @Service
+@Slf4j
 @RequiredArgsConstructor
 public class MinioService {
 
     private final MinioClient minioClient;
-    private final String bucketName = "files";
+    private final MinioProperties minioProperties;
 
     public String uploadFile(MultipartFile file, String folder) {
         try {
@@ -23,23 +26,27 @@ public class MinioService {
 
             minioClient.putObject(
                     PutObjectArgs.builder()
-                            .bucket(bucketName)
+                            .bucket(minioProperties.getBucketName())
                             .object(objectName)
                             .stream(file.getInputStream(), file.getSize(), -1)
                             .contentType(file.getContentType())
                             .build()
             );
 
-            return "/" + bucketName + "/" + objectName;
+            return String.format("%s/%s/%s", minioProperties.getUrl(),
+                    minioProperties.getBucketName(),
+                    objectName);
+
         } catch (Exception e) {
-            throw new RuntimeException("Ошибка при загрузке файла в Minio", e);
+            log.error("Ошибка при загрузке файла в Minio", e);
+            throw new RuntimeException("Ошибка при загрузке файла в Minio: " + e.getMessage(), e);
         }
     }
 
     public void deleteFile(String objectName) throws Exception {
         minioClient.removeObject(
                 RemoveObjectArgs.builder()
-                        .bucket(bucketName)
+                        .bucket(minioProperties.getBucketName())
                         .object(objectName)
                         .build()
         );

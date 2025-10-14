@@ -24,7 +24,5 @@ public class FarmerProfile extends Auditable {
     private Double latitude;
     private Double longitude;
 
-    @OneToOne
-    @JoinColumn(name = "user_id", nullable = false)
-    private User user;
+    private String userId;
 }
