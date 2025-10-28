@@ -55,4 +55,24 @@ public class SecurityUtils {
                         "Customer profile not found for userId " + userId
                 ));
     }
+
+    public String getClaim(String claimName) {
+        Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
+
+        if (authentication == null || !authentication.isAuthenticated()) {
+            throw new AccessDeniedException("Unauthorized");
+        }
+
+        Object principal = authentication.getPrincipal();
+
+        if (principal instanceof Jwt jwt) {
+            return jwt.getClaimAsString(claimName);
+        }
+
+        if (principal instanceof OAuth2AuthenticatedPrincipal oAuth2Principal) {
+            return oAuth2Principal.getAttribute(claimName);
+        }
+
+        throw new IllegalStateException("Unsupported principal type: " + principal.getClass());
+    }
 }

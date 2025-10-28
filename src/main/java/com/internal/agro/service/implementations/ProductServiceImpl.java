@@ -2,22 +2,23 @@ package com.internal.agro.service.implementations;
 
 import com.internal.agro.entity.category.Category;
 import com.internal.agro.entity.farmer.FarmerProfile;
-import com.internal.agro.entity.product.Product;
-import com.internal.agro.entity.product.ProductImage;
-import com.internal.agro.entity.product.ProductStatus;
+import com.internal.agro.entity.product.*;
 import com.internal.agro.exception.BusinessException;
 import com.internal.agro.factory.ProductFactory;
 import com.internal.agro.mapper.ProductMapper;
 import com.internal.agro.repository.CategoryRepository;
+import com.internal.agro.repository.FarmerProfileRepository;
+import com.internal.agro.repository.ProductAttributeRepository;
 import com.internal.agro.repository.ProductRepository;
 import com.internal.agro.request.CreateProductRequest;
 import com.internal.agro.request.UpdateProductRequest;
+import com.internal.agro.response.ProductListDto;
 import com.internal.agro.response.ProductResponse;
 import com.internal.agro.service.ProductService;
 import com.internal.agro.util.SecurityUtils;
 import lombok.RequiredArgsConstructor;
-import org.springframework.data.domain.Page;
-import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.*;
+import org.springframework.data.jpa.domain.Specification;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.multipart.MultipartFile;
@@ -34,10 +35,74 @@ public class ProductServiceImpl implements ProductService {
     private final ProductFactory productFactory;
     private final SecurityUtils securityUtils;
     private final CategoryRepository categoryRepository;
+    private final FarmerProfileRepository farmerProfileRepository;
+    private final ProductAttributeRepository productAttributeRepository;
 
     public Page<ProductResponse> getAllProducts(Pageable pageable) {
         return productRepository.findAll(pageable)
                 .map(productMapper::toResponse);
+    }
+
+    public Product getProductBySlug(String slug) {
+        return productRepository.getProductBySlug(slug);
+    }
+
+    public Product getProductById(Long id) {
+        return productRepository.getProductById(id);
+    }
+
+    public Page<ProductListDto> getPublishedProducts(
+            int pageNumber,
+            int pageSize,
+            Double minPrice,
+            Double maxPrice,
+            List<Long> categoryIds,
+            Double minRating,
+            String sortBy,
+            String sortOrder,
+            String search
+    ) {
+        Pageable pageable = PageRequest.of(pageNumber, pageSize, getSort(sortBy, sortOrder));
+
+        Specification<Product> spec = (root, query, cb) -> cb.and(
+                cb.equal(root.get("status"), ProductStatus.PUBLISHED),
+                cb.greaterThan(root.get("stockQuantity"), 0)
+        );
+
+        if (minPrice != null) {
+            spec = spec.and((root, query, cb) -> cb.greaterThanOrEqualTo(root.get("finalPrice"), minPrice));
+        }
+        if (maxPrice != null) {
+            spec = spec.and((root, query, cb) -> cb.lessThanOrEqualTo(root.get("finalPrice"), maxPrice));
+        }
+        if (categoryIds != null && !categoryIds.isEmpty()) {
+            spec = spec.and((root, query, cb) -> root.join("categories").get("id").in(categoryIds));
+        }
+        if (minRating != null) {
+            spec = spec.and((root, query, cb) -> cb.greaterThanOrEqualTo(root.get("averageRating"), minRating));
+        }
+
+        if (search != null && !search.isBlank()) {
+            String pattern = "%" + search.toLowerCase() + "%";
+            spec = spec.and((root, query, cb) -> cb.or(
+                    cb.like(cb.lower(root.get("title")), pattern),
+                    cb.like(cb.lower(root.get("description")), pattern)
+            ));
+        }
+
+        Page<Product> products = productRepository.findAll(spec, pageable);
+        return products.map(productMapper::toProductListDto);
+    }
+
+
+    private Sort getSort(String sortBy, String sortOrder) {
+        Sort.Direction direction = sortOrder.equalsIgnoreCase("asc") ? Sort.Direction.ASC : Sort.Direction.DESC;
+        return switch (sortBy) {
+            case "price" -> Sort.by(direction, "price");
+            case "rating" -> Sort.by(direction, "averageRating");
+            case "orders" -> Sort.by(direction, "ordersCount");
+            default -> Sort.by(direction, "createdAt");
+        };
     }
 
     @Override
@@ -56,7 +121,9 @@ public class ProductServiceImpl implements ProductService {
             throw new BusinessException("Нужно загрузить хотя бы одну фотографию");
         }
 
-        FarmerProfile farmer = securityUtils.getCurrentFarmer();
+        String userId = securityUtils.getCurrentUserId();
+
+        FarmerProfile farmer = farmerProfileRepository.getByUserId(userId);
         Product product = productFactory.fromRequest(request, farmer);
 
         if (!files.isEmpty()) {
@@ -78,14 +145,36 @@ public class ProductServiceImpl implements ProductService {
         }
 
         product = productRepository.save(product);
+
+        final Product savedProduct = product;
+
+        if (request.getAttributeRequests() != null && !request.getAttributeRequests().isEmpty()) {
+            List<ProductAttribute> attributes = request.getAttributeRequests().stream()
+                    .map(attr -> ProductAttribute.builder()
+                            .product(savedProduct)
+                            .attributeDefinition(AttributeDefinition.builder()
+                                    .id(attr.getAttributeDefinitionId())
+                                    .build())
+                            .value(attr.getValue())
+                            .build())
+                    .toList();
+
+            productAttributeRepository.saveAll(attributes);
+        }
+
         return productMapper.toResponse(product);
     }
 
     @Override
     @Transactional
     public ProductResponse updateProduct(Long id, UpdateProductRequest request, List<MultipartFile> files) {
+        FarmerProfile farmerProfile = securityUtils.getCurrentFarmer();
         Product product = productRepository.findById(id)
                 .orElseThrow(() -> new BusinessException("Продукт не найден"));
+
+        if (!product.getFarmer().getId().equals(farmerProfile.getId())) {
+            throw new SecurityException("Вы не можете изменять чужую акцию");
+        }
 
         if (request.getMinOrderQuantity() != null && request.getStockQuantity() != null
                 && request.getMinOrderQuantity() > request.getStockQuantity()) {
@@ -127,5 +216,51 @@ public class ProductServiceImpl implements ProductService {
 
         Product updated = productRepository.save(product);
         return productMapper.toResponse(updated);
+    }
+
+    @Override
+    public Page<ProductListDto> searchProducts(String query, Pageable pageable) {
+        if (query == null || query.trim().isEmpty()) {
+            return Page.empty(pageable);
+        }
+
+        List<Product> products = productRepository.searchByName(query, pageable);
+        List<ProductListDto> responses = products.stream()
+                .map(productMapper::toProductListDto)
+                .toList();
+
+        return new PageImpl<>(responses, pageable, responses.size());
+    }
+
+    @Override
+    @Transactional
+    public void deleteProductById(Long id) {
+        FarmerProfile farmerProfile = securityUtils.getCurrentFarmer();
+
+        Product product = productRepository.findById(id)
+                .orElseThrow(() -> new BusinessException("Продукт не найден"));
+
+        if (!product.getFarmer().getId().equals(farmerProfile.getId())) {
+            throw new SecurityException("Вы не можете изменять чужую акцию");
+        }
+
+        product.setStatus(ProductStatus.ARCHIVED);
+        productRepository.save(product);
+    }
+
+    @Override
+    public void restoreProduct(Long id) {
+        FarmerProfile farmerProfile = securityUtils.getCurrentFarmer();
+        Product product = productRepository.findById(id)
+                .orElseThrow(() -> new RuntimeException("Товар не найден"));
+
+        if (!product.getFarmer().getId().equals(farmerProfile.getId())) {
+            throw new SecurityException("Вы не можете изменять чужую акцию");
+        }
+
+        if (product.getStatus() == ProductStatus.ARCHIVED) {
+            product.setStatus(ProductStatus.PUBLISHED);
+            productRepository.save(product);
+        }
     }
 }

@@ -1,9 +1,13 @@
 package com.internal.agro.controller;
 
+import com.internal.agro.mapper.ProductMapper;
 import com.internal.agro.request.CreateProductRequest;
 import com.internal.agro.request.UpdateProductRequest;
 import com.internal.agro.response.PageResponse;
+import com.internal.agro.response.ProductDetailDto;
+import com.internal.agro.response.ProductListDto;
 import com.internal.agro.response.ProductResponse;
+import com.internal.agro.service.ProductExportService;
 import com.internal.agro.service.ProductService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.media.Content;
@@ -12,8 +16,11 @@ import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
+import okhttp3.Response;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
+import org.springframework.data.web.PageableDefault;
+import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
@@ -21,6 +28,8 @@ import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.multipart.MultipartFile;
 
+import java.io.ByteArrayInputStream;
+import java.io.IOException;
 import java.util.List;
 
 @RestController
@@ -30,6 +39,8 @@ import java.util.List;
 public class ProductController {
 
     private final ProductService productService;
+    private final ProductMapper productMapper;
+    private final ProductExportService exportService;
 
     @GetMapping
     @Operation(
@@ -40,8 +51,37 @@ public class ProductController {
                             content = @Content(schema = @Schema(implementation = PageResponse.class)))
             }
     )
-    public PageResponse<ProductResponse> getAllProducts(Pageable pageable) {
+    public ResponseEntity<Page<ProductResponse>> getAllProducts(Pageable pageable) {
         Page<ProductResponse> page = productService.getAllProducts(pageable);
+        return ResponseEntity.ok(page);
+    }
+
+    @GetMapping("/slug/{slug}")
+    public ProductDetailDto getProduct(@PathVariable String slug) {
+        return productMapper.toDetailDto(productService.getProductBySlug(slug));
+    }
+
+    @GetMapping("/id/{id}")
+    public ProductListDto getProductById(@PathVariable Long id) {
+        return productMapper.toProductListDto(productService.getProductById(id));
+    }
+
+    @GetMapping("/published")
+    public PageResponse<ProductListDto> getPublishedProducts(
+            @RequestParam(defaultValue = "0") int pageNumber,
+            @RequestParam(defaultValue = "10") int pageSize,
+            @RequestParam(required = false) Double minPrice,
+            @RequestParam(required = false) Double maxPrice,
+            @RequestParam(required = false) List<Long> categoryIds,
+            @RequestParam(required = false) Double minRating,
+            @RequestParam(required = false, defaultValue = "newest") String sortBy,
+            @RequestParam(required = false, defaultValue = "desc") String sortOrder,
+            @RequestParam(required = false) String search
+    ) {
+        Page<ProductListDto> page = productService.getPublishedProducts(
+                pageNumber, pageSize, minPrice, maxPrice, categoryIds, minRating, sortBy, sortOrder, search
+        );
+
         return new PageResponse<>(
                 page.getContent(),
                 page.getNumber(),
@@ -97,5 +137,40 @@ public class ProductController {
         ProductResponse response = productService.updateProduct(id, request, images);
 
         return ResponseEntity.ok(response);
+    }
+
+    @GetMapping("/search")
+    @Operation(
+            summary = "Поиск товаров по названию",
+            description = "Возвращает список товаров по поисковому запросу (ограничено 20 результатами)"
+    )
+    public ResponseEntity<Page<ProductListDto>> searchProducts(
+            @RequestParam String query,
+            @PageableDefault(size = 20) Pageable pageable
+    ) {
+        Page<ProductListDto> page = productService.searchProducts(query, pageable);
+        return ResponseEntity.ok(page);
+    }
+
+    @DeleteMapping("/{id}")
+    public ResponseEntity<Void> deleteProductById(@PathVariable Long id) {
+        productService.deleteProductById(id);
+        return ResponseEntity.noContent().build();
+    }
+
+    @GetMapping("/export")
+    public ResponseEntity<byte[]> exportProductsToExcel() throws IOException {
+        ByteArrayInputStream in = exportService.exportProductsToExcel();
+
+        return ResponseEntity.ok()
+                .header(HttpHeaders.CONTENT_DISPOSITION, "attachment; filename=products.xlsx")
+                .contentType(MediaType.parseMediaType("application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"))
+                .body(in.readAllBytes());
+    }
+
+    @PatchMapping("/restore/{id}")
+    public ResponseEntity<Void> restoreProduct(@PathVariable Long id) {
+        productService.restoreProduct(id);
+        return ResponseEntity.ok().build();
     }
 }

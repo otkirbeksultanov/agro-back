@@ -1,0 +1,22 @@
+package com.internal.agro.repository;
+
+import com.internal.agro.entity.customer.CustomerProfile;
+import com.internal.agro.entity.product.Product;
+import com.internal.agro.entity.product.ProductRating;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.stereotype.Repository;
+
+import java.util.List;
+import java.util.Optional;
+
+@Repository
+public interface ProductRatingRepository extends JpaRepository<ProductRating, Long> {
+    List<ProductRating> findByProductId(Long productId);
+    Optional<ProductRating> findByProductIdAndCustomerId(Long productId, Long customerId);
+
+    Page<ProductRating> findByProduct_Id(Long productId, Pageable pageable);
+
+    Page<ProductRating> getProductRatingByCustomer(CustomerProfile customer, Pageable pageable);
+}

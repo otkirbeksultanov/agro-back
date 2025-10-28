@@ -1,0 +1,36 @@
+package com.internal.agro.response;
+
+import com.internal.agro.entity.product.ProductAttribute;
+import com.internal.agro.entity.product.ProductStatus;
+import com.internal.agro.entity.product.UnitType;
+import lombok.*;
+
+import java.util.List;
+
+@Getter
+@Setter
+@NoArgsConstructor
+@AllArgsConstructor
+@Builder
+public class ProductDetailDto {
+    private Long id;
+    private String title;
+    private String shortDescription;
+    private String description;
+    private Double price;
+    private String slug;
+    private Double finalPrice;
+    private String sku;
+    private String barcode;
+    private Boolean deliveryAvailable;
+    private Boolean isActive;
+    private ProductStatus status;
+    private Integer stockQuantity;
+    private Integer minOrderQuantity;
+    private UnitType unit;
+    private List<String> images;
+    private Object additionalInfo;
+    private List<ProductAttributeDto> attributes;
+    private List<CategoryInfo> categories;
+    private Double averageRating;
+}

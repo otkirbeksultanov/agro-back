@@ -3,6 +3,7 @@ package com.internal.agro.service.implementations;
 import com.internal.agro.entity.customer.CustomerProfile;
 import com.internal.agro.repository.CustomerProfileRepository;
 import com.internal.agro.request.CustomerProfileUpdateRequest;
+import com.internal.agro.request.UpdateCustomerProfile;
 import com.internal.agro.service.CustomerService;
 import com.internal.agro.util.SecurityUtils;
 import lombok.RequiredArgsConstructor;
@@ -30,21 +31,27 @@ public class CustomerServiceImpl implements CustomerService {
         if (!customerRepository.existsByUserId(keycloakId)) {
             CustomerProfile profile = new CustomerProfile();
             profile.setUserId(keycloakId);
+            profile.setEmail(securityUtils.getClaim("email"));
+
+            profile.setAvatarUrl("http://localhost:9000/files/avatars/default-avatar.png");
+
             customerRepository.save(profile);
         }
     }
 
     @Transactional
-    public CustomerProfile updateProfile(CustomerProfileUpdateRequest profileDetails) {
+    public CustomerProfile updateProfile(UpdateCustomerProfile updateCustomerProfile) {
         String userId = securityUtils.getCurrentUserId();
 
         CustomerProfile existingProfile = customerRepository.findByUserId(userId)
                 .orElseThrow(() -> new RuntimeException("Customer profile not found for user ID: " + userId));
 
-        existingProfile.setPhone(profileDetails.getPhone());
-        existingProfile.setTown(profileDetails.getTown());
-        existingProfile.setProvince(profileDetails.getProvince());
-        existingProfile.setAddress(profileDetails.getAddress());
+        existingProfile.setFirstName(updateCustomerProfile.getFirstName());
+        existingProfile.setLastName(updateCustomerProfile.getLastName());
+        existingProfile.setPhone(updateCustomerProfile.getPhone());
+        existingProfile.setTown(updateCustomerProfile.getTown());
+        existingProfile.setProvince(updateCustomerProfile.getProvince());
+        existingProfile.setAddress(updateCustomerProfile.getAddress());
 
         return customerRepository.save(existingProfile);
     }

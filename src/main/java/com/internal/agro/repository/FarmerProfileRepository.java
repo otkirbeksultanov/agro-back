@@ -7,4 +7,6 @@ import java.util.Optional;
 
 public interface FarmerProfileRepository extends JpaRepository<FarmerProfile, Long> {
     Optional<FarmerProfile> findByUserId(String userId);
+
+    FarmerProfile getByUserId(String userId);
 }

@@ -3,7 +3,9 @@ package com.internal.agro.controller;
 import com.internal.agro.dto.CustomerProfileDto;
 import com.internal.agro.entity.customer.CustomerProfile;
 import com.internal.agro.mapper.CustomerProfileMapper;
+import com.internal.agro.request.UpdateCustomerProfile;
 import com.internal.agro.service.CustomerService;
+import com.internal.agro.util.SecurityUtils;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.Authentication;
@@ -17,10 +19,12 @@ public class CustomerController {
 
     private final CustomerService customerService;
     private final CustomerProfileMapper customerProfileMapper;
+    private final SecurityUtils securityUtils;
 
     @GetMapping("/profile")
-    public ResponseEntity<CustomerProfileDto> getProfile(Authentication authentication) {
-        String userId = authentication.getName();
+    public ResponseEntity<CustomerProfileDto> getProfile() {
+        String userId = securityUtils.getCurrentUserId();
+
         CustomerProfile profile = customerService
                 .getProfileByUserId(userId);
 
@@ -32,5 +36,10 @@ public class CustomerController {
     public ResponseEntity<CustomerProfile> updateAvatar(
             @RequestParam("avatar") MultipartFile avatar) {
         return ResponseEntity.ok(customerService.updateAvatar(avatar));
+    }
+
+    @PutMapping
+    public ResponseEntity<CustomerProfileDto> updateProfile(@RequestBody UpdateCustomerProfile updateCustomerProfile) {
+        return ResponseEntity.ok(customerProfileMapper.toDto(customerService.updateProfile(updateCustomerProfile)));
     }
 }

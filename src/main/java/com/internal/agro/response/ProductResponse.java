@@ -1,9 +1,10 @@
 package com.internal.agro.response;
 
-import com.internal.agro.dto.DiscountInfo;
 import com.internal.agro.entity.product.ProductStatus;
 import com.internal.agro.entity.product.UnitType;
 import lombok.*;
+
+import java.time.LocalDateTime;
 import java.util.List;
 
 @Getter
@@ -25,9 +26,6 @@ public class ProductResponse {
     private Integer minOrderQuantity;
 
     private UnitType unit;
-
-    private String originRegion;
-    private String originCity;
     private Boolean deliveryAvailable;
 
     private Boolean isActive;
@@ -41,5 +39,14 @@ public class ProductResponse {
     private List<CategoryInfo> categories;
     private List<String> imageUrls;
 
-    private List<DiscountInfo> activeDiscounts;
+    private String sku;
+    private String barcode;
+    private Object additionalInfo;
+
+    private LocalDateTime createdAt;
+    private LocalDateTime updatedAt;
+
+    private Long farmerId;
+    private String farmerName;
+
 }

@@ -2,6 +2,7 @@ package com.internal.agro.service.implementations;
 
 import com.internal.agro.dto.CategoryDto;
 import com.internal.agro.entity.category.Category;
+import com.internal.agro.entity.product.AttributeDefinition;
 import com.internal.agro.repository.CategoryRepository;
 import com.internal.agro.request.CreateCategoryDto;
 import com.internal.agro.response.CategoryInfo;
@@ -10,6 +11,8 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 
 import java.util.List;
+import java.util.Set;
+import java.util.stream.Collectors;
 
 @Service
 @RequiredArgsConstructor
@@ -41,4 +44,12 @@ public class CategoryServiceImpl implements CategoryService {
 
         return categoryRepository.save(category);
     }
+
+    public Set<AttributeDefinition> getAttributesByCategoryIds(List<Long> categoryIds) {
+        List<Category> categories = categoryRepository.findAllById(categoryIds);
+        return categories.stream()
+                .flatMap(cat -> cat.getAttributeDefinitions().stream())
+                .collect(Collectors.toSet());
+    }
+
 }

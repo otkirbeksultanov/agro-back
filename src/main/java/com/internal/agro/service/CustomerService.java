@@ -2,11 +2,12 @@ package com.internal.agro.service;
 
 import com.internal.agro.entity.customer.CustomerProfile;
 import com.internal.agro.request.CustomerProfileUpdateRequest;
+import com.internal.agro.request.UpdateCustomerProfile;
 import org.springframework.web.multipart.MultipartFile;
 
 public interface CustomerService {
     CustomerProfile getProfileByUserId(String userId);
     void createIfNotExists(String keycloakId, String email);
-    CustomerProfile updateProfile(CustomerProfileUpdateRequest profileDetails);
+    CustomerProfile updateProfile(UpdateCustomerProfile updateCustomerProfile);
     CustomerProfile updateAvatar(MultipartFile avatar);
 }

@@ -1,10 +1,12 @@
 package com.internal.agro.request;
 
+import com.internal.agro.entity.product.ProductStatus;
 import com.internal.agro.entity.product.UnitType;
 import jakarta.validation.constraints.*;
 import lombok.*;
 
 import java.util.List;
+import java.util.Map;
 
 @Getter
 @Setter
@@ -34,18 +36,20 @@ public class CreateProductRequest {
     @NotNull(message = "Unit is required")
     private UnitType unit;
 
-    @NotNull(message = "SKU is required")
+    @Pattern(regexp = "^[A-Za-z0-9-_]{3,20}$", message = "SKU может содержать только буквы, цифры, дефис и нижнее подчёркивание, длиной 3–20 символов")
     private String sku;
 
-    @NotNull(message = "Barcode is required")
+    @Pattern(regexp = "^\\d{8,13}$", message = "Штрихкод должен состоять из 8–13 цифр")
     private String barcode;
-
-    private String originRegion;
-
-    private String originCity;
 
     private Boolean deliveryAvailable = false;
 
     @NotEmpty(message = "At least one category must be selected")
     private List<Long> categoryIds;
+
+    private List<Map<String, String>> additionalInfo;
+
+    private List<CreateProductAttributeRequest> attributeRequests;
+
+    private ProductStatus status = ProductStatus.DRAFT;
 }

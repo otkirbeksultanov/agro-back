@@ -26,6 +26,13 @@ minio:
   secret-key: minio123
   bucket-name: files
 
-auth:
-  service:
-    url: http://localhost:8620/api/v1/auth/
+keycloak:
+  auth-server-url: http://localhost:8081
+  realm: farm-market
+  resource: backend
+  credentials:
+    secret: lSjZhoq6p7fBKPRmaCxtcNpdv7bzDEiv
+
+logging:
+  level:
+    org.springframework.security: DEBUG

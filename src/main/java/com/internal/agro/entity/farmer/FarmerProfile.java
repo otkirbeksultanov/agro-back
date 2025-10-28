@@ -20,9 +20,26 @@ public class FarmerProfile extends Auditable {
 
     private String farmName;
     private String description;
+
+    private String facebook;
+    private String twitter;
+    private String linkedin;
+    private String instagram;
+
+    private Integer yearsOfExperience;
+    private String specialization;
+    private String farmSize;
+    private String productionVolume;
+    private String certification;
+    private String workingHours;
+
     private String address;
     private Double latitude;
     private Double longitude;
+    private String region;
+    private String city;
+    private String postalCode;
 
     private String userId;
+    private String avatarUrl;
 }

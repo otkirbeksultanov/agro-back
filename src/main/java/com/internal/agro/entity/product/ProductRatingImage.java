@@ -3,28 +3,22 @@ package com.internal.agro.entity.product;
 import jakarta.persistence.*;
 import lombok.*;
 
-import java.time.LocalDateTime;
-
 @Entity
-@Table(name = "discounts")
+@Table(name = "product_rating_images")
 @Getter
 @Setter
 @NoArgsConstructor
 @AllArgsConstructor
 @Builder
-public class Discount {
+public class ProductRatingImage {
 
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
-    private Double discountPercent;
-
-    private LocalDateTime startDate;
-    private LocalDateTime endDate;
+    private String imageUrl;
 
     @ManyToOne(fetch = FetchType.LAZY)
-    @JoinColumn(name = "product_id")
-    private Product product;
+    @JoinColumn(name = "rating_id", nullable = false)
+    private ProductRating rating;
 }
-

@@ -1,5 +1,6 @@
 package com.internal.agro.factory;
 
+import com.fasterxml.jackson.databind.ObjectMapper;
 import com.internal.agro.dto.ExcelProductRow;
 import com.internal.agro.entity.category.Category;
 import com.internal.agro.entity.farmer.FarmerProfile;
@@ -12,8 +13,11 @@ import com.internal.agro.util.SlugUtil;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
 
+import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 import java.util.UUID;
+import java.util.stream.Collectors;
 
 @Component
 @RequiredArgsConstructor
@@ -27,21 +31,41 @@ public class ProductFactory {
                 ? request.getTitle()
                 : UUID.randomUUID().toString();
 
+        String additionalInfoJson = "{}";
+        try {
+            if (request.getAdditionalInfo() != null && !request.getAdditionalInfo().isEmpty()) {
+                Map<String, String> infoMap = request.getAdditionalInfo().stream()
+                        .filter(entry -> entry.get("key") != null && !entry.get("key").isEmpty())
+                        .collect(Collectors.toMap(
+                                entry -> entry.get("key"),
+                                entry -> entry.get("value"),
+                                (a, b) -> b
+                        ));
+                additionalInfoJson = new ObjectMapper().writeValueAsString(infoMap);
+            }
+        } catch (Exception e) {
+            additionalInfoJson = "{}";
+        }
+
         Product product = Product.builder()
                 .title(request.getTitle())
+                .shortDescription(request.getShortDescription())
                 .description(request.getDescription())
                 .price(request.getPrice())
                 .stockQuantity(request.getStockQuantity())
+                .minOrderQuantity(request.getMinOrderQuantity() != null ? request.getMinOrderQuantity() : 1)
                 .unit(request.getUnit())
+                .deliveryAvailable(request.getDeliveryAvailable() != null ? request.getDeliveryAvailable() : false)
                 .farmer(farmer)
                 .isActive(true)
                 .sku(request.getSku())
                 .barcode(request.getBarcode())
-                .status(ProductStatus.DRAFT)
-                .minOrderQuantity(request.getMinOrderQuantity() != null ? request.getMinOrderQuantity() : 1)
+                .status(request.getStatus())
                 .viewsCount(0)
                 .ordersCount(0)
                 .slug(slugUtil.toUniqueSlug(baseTitle))
+                .additionalInfo(additionalInfoJson)
+                .images(new ArrayList<>())
                 .build();
 
         List<Category> categories = categoryRepository.findAllById(request.getCategoryIds());
@@ -73,6 +97,7 @@ public class ProductFactory {
                 .viewsCount(0)
                 .ordersCount(0)
                 .slug(slugUtil.toUniqueSlug(baseTitle))
+                .additionalInfo("{}")
                 .build();
 
         if (row.getCategoryIds() != null && !row.getCategoryIds().isEmpty()) {

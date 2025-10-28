@@ -1,12 +1,13 @@
 package com.internal.agro.entity.product;
 
 import com.internal.agro.entity.Auditable;
+import com.internal.agro.entity.Campaign;
 import com.internal.agro.entity.category.Category;
 import com.internal.agro.entity.farmer.FarmerProfile;
+import com.vladmihalcea.hibernate.type.json.JsonType;
 import jakarta.persistence.*;
 import lombok.*;
-
-import java.time.LocalDateTime;
+import org.hibernate.annotations.Type;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -31,14 +32,13 @@ public class Product extends Auditable {
     private String description;
 
     private Double price;
+    @Column(name = "final_price")
+    private Double finalPrice;
     private Integer stockQuantity;
     private Integer minOrderQuantity = 1;
 
     @Enumerated(EnumType.STRING)
     private UnitType unit;
-
-    private String originRegion;
-    private String originCity;
     private Boolean deliveryAvailable = false;
 
     private Boolean isActive = true;
@@ -58,7 +58,8 @@ public class Product extends Auditable {
     private String barcode;
 
     @Column(columnDefinition = "json")
-    private String additionalInfo;
+    @Type(JsonType.class)
+    private Object additionalInfo;
 
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "farmer_id", nullable = false)
@@ -72,23 +73,35 @@ public class Product extends Auditable {
     )
     private List<Category> categories = new ArrayList<>();
 
+    @ManyToMany(mappedBy = "products")
+    private List<Campaign> campaigns = new ArrayList<>();
+
     @OneToMany(mappedBy = "product", cascade = CascadeType.ALL, orphanRemoval = true)
     private List<ProductImage> images = new ArrayList<>();
 
     @OneToMany(mappedBy = "product", cascade = CascadeType.ALL, orphanRemoval = true)
-    private List<Discount> discounts = new ArrayList<>();
+    private List<ProductAttribute> attributes = new ArrayList<>();
 
-    public Double getFinalPrice() {
-        if (discounts == null || discounts.isEmpty()) {
-            return price;
+    @OneToMany(mappedBy = "product", cascade = CascadeType.ALL, orphanRemoval = true)
+    private List<ProductRating> ratings = new ArrayList<>();
+
+    public Double getAverageRating() {
+        if (ratings == null || ratings.isEmpty()) {
+            return 0.0;
         }
+        return ratings.stream()
+                .mapToInt(ProductRating::getRating)
+                .average()
+                .orElse(0.0);
+    }
 
-        LocalDateTime now = LocalDateTime.now();
+    public String getMainImage() {
+        String mainImageUrl = getImages().stream()
+                .filter(ProductImage::getIsPrimary)
+                .findFirst()
+                .map(ProductImage::getUrl)
+                .orElse(null);
 
-        return discounts.stream()
-                .filter(d -> d.getStartDate().isBefore(now) && d.getEndDate().isAfter(now))
-                .mapToDouble(d -> price * (1 - d.getDiscountPercent() / 100))
-                .min()
-                .orElse(price);
+        return mainImageUrl;
     }
 }

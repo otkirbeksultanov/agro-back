@@ -18,6 +18,10 @@ public class CustomerProfile extends Auditable {
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
+    private String firstName;
+
+    private String lastName;
+
     private String userId;
 
     private String phone;
@@ -25,6 +29,8 @@ public class CustomerProfile extends Auditable {
     private String town;
 
     private String province;
+
+    private String email;
 
     private String address;
 
