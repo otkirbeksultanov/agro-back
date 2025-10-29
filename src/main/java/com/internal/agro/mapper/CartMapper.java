@@ -1,0 +1,29 @@
+package com.internal.agro.mapper;
+
+import com.internal.agro.entity.cart.Cart;
+import com.internal.agro.entity.cart.CartItem;
+import com.internal.agro.response.CartItemResponse;
+import com.internal.agro.response.CartResponse;
+import org.mapstruct.Mapper;
+import org.mapstruct.Mapping;
+
+import java.util.List;
+
+@Mapper(componentModel = "spring")
+public interface CartMapper {
+
+    @Mapping(source = "product.id", target = "productId")
+    @Mapping(source = "product.slug", target = "productSlug")
+    @Mapping(source = "product.title", target = "productTitle")
+    @Mapping(source = "product.mainImage", target = "productImage")
+    @Mapping(target = "subtotal", expression = "java(item.getSubtotal())")
+    CartItemResponse toCartItemResponse(CartItem item);
+
+    List<CartItemResponse> toCartItemResponseList(List<CartItem> items);
+
+    @Mapping(target = "items", expression = "java(toCartItemResponseList(cart.getItems()))")
+    @Mapping(target = "totalPrice", expression = "java(cart.getTotalPrice())")
+    @Mapping(target = "status", expression = "java(cart.getStatus())")
+    CartResponse toCartResponse(Cart cart);
+}
+

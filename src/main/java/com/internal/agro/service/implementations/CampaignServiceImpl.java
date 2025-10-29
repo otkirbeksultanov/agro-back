@@ -165,4 +165,16 @@ public class CampaignServiceImpl implements CampaignService {
         campaignRepository.delete(campaign);
         campaignRepository.flush();
     }
+
+    @Override
+    public Double getActiveDiscountForProduct(Product product) {
+        LocalDateTime now = LocalDateTime.now();
+
+        return product.getCampaigns().stream()
+                .filter(Campaign::getIsActive)
+                .filter(c -> !c.getStartDate().isAfter(now) && !c.getEndDate().isBefore(now))
+                .map(Campaign::getDiscountPercent)
+                .max(Double::compareTo)
+                .orElse(0.0);
+    }
 }

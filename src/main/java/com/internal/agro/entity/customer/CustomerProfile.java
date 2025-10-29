@@ -2,8 +2,12 @@ package com.internal.agro.entity.customer;
 
 import com.internal.agro.entity.Auditable;
 import com.internal.agro.entity.User;
+import com.internal.agro.entity.cart.Cart;
 import jakarta.persistence.*;
 import lombok.*;
+
+import java.util.ArrayList;
+import java.util.List;
 
 @Entity
 @Table(name = "customer_profiles")
@@ -35,4 +39,7 @@ public class CustomerProfile extends Auditable {
     private String address;
 
     private String avatarUrl;
+
+    @OneToMany(mappedBy = "customer", cascade = CascadeType.ALL)
+    private List<Cart> carts = new ArrayList<>();
 }

@@ -1,0 +1,14 @@
+package com.internal.agro.response;
+
+import com.internal.agro.entity.cart.CartStatus;
+import lombok.Data;
+
+import java.util.List;
+
+@Data
+public class CartResponse {
+    private Long id;
+    private Double totalPrice;
+    private List<CartItemResponse> items;
+    private CartStatus status;
+}
