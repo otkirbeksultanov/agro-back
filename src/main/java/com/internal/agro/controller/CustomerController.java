@@ -6,6 +6,7 @@ import com.internal.agro.mapper.CustomerProfileMapper;
 import com.internal.agro.request.UpdateCustomerProfile;
 import com.internal.agro.service.CustomerService;
 import com.internal.agro.util.SecurityUtils;
+import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.Authentication;
@@ -39,7 +40,7 @@ public class CustomerController {
     }
 
     @PutMapping
-    public ResponseEntity<CustomerProfileDto> updateProfile(@RequestBody UpdateCustomerProfile updateCustomerProfile) {
+    public ResponseEntity<CustomerProfileDto> updateProfile(@Valid @RequestBody UpdateCustomerProfile updateCustomerProfile) {
         return ResponseEntity.ok(customerProfileMapper.toDto(customerService.updateProfile(updateCustomerProfile)));
     }
 }

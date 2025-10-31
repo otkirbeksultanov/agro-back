@@ -17,8 +17,8 @@ public class OrderController {
     private final OrderService orderService;
 
     @PostMapping("/from-cart")
-    public ResponseEntity<OrderResponse> createOrderFromCart(@RequestParam(required = false) String comment) {
-        return ResponseEntity.ok(orderService.createOrderFromCart(comment));
+    public ResponseEntity<List<OrderResponse>> createOrderFromCart(@RequestParam(required = false) String comment) {
+        return ResponseEntity.ok(orderService.createOrdersFromCart(comment));
     }
 
     @PostMapping
@@ -29,6 +29,11 @@ public class OrderController {
     @GetMapping
     public ResponseEntity<List<OrderResponse>> getMyOrders() {
         return ResponseEntity.ok(orderService.getMyOrders());
+    }
+
+    @GetMapping("/farmers")
+    public ResponseEntity<List<OrderResponse>> getFarmerOrders() {
+        return ResponseEntity.ok(orderService.getFarmerOrders());
     }
 
     @GetMapping("/{id}")

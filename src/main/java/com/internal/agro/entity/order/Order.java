@@ -1,6 +1,7 @@
 package com.internal.agro.entity.order;
 
 import com.internal.agro.entity.customer.CustomerProfile;
+import com.internal.agro.entity.farmer.FarmerProfile;
 import jakarta.persistence.*;
 import lombok.*;
 
@@ -36,6 +37,10 @@ public class Order {
 
     @OneToMany(mappedBy = "order", cascade = CascadeType.ALL, orphanRemoval = true)
     private List<OrderItem> items = new ArrayList<>();
+
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "farmer_id", nullable = false)
+    private FarmerProfile farmer;
 
     @OneToMany(mappedBy = "order", cascade = CascadeType.ALL)
     private List<OrderHistory> history = new ArrayList<>();

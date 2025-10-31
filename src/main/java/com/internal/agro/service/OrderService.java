@@ -9,9 +9,10 @@ import java.util.List;
 public interface OrderService {
     OrderResponse createOrder(OrderRequest request);
     List<OrderResponse> getMyOrders();
+    List<OrderResponse> getFarmerOrders();
     OrderResponse getOrderById(Long id);
     void updateOrderStatus(Long orderId, String status, String comment);
     void deleteOrder(Long id);
-    OrderResponse createOrderFromCart(String comment);
+    List<OrderResponse> createOrdersFromCart(String comment);
     OrderStatsResponse getOrderStats();
 }

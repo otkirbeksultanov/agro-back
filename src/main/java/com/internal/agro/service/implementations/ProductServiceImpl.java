@@ -39,7 +39,8 @@ public class ProductServiceImpl implements ProductService {
     private final ProductAttributeRepository productAttributeRepository;
 
     public Page<ProductResponse> getAllProducts(Pageable pageable) {
-        return productRepository.findAll(pageable)
+        FarmerProfile farmerProfile = securityUtils.getCurrentFarmer();
+        return productRepository.findAllByFarmer(farmerProfile, pageable)
                 .map(productMapper::toResponse);
     }
 

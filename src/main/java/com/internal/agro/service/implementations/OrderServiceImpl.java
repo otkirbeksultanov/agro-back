@@ -4,6 +4,7 @@ import com.internal.agro.entity.cart.Cart;
 import com.internal.agro.entity.cart.CartItem;
 import com.internal.agro.entity.cart.CartStatus;
 import com.internal.agro.entity.customer.CustomerProfile;
+import com.internal.agro.entity.farmer.FarmerProfile;
 import com.internal.agro.entity.order.Order;
 import com.internal.agro.entity.order.OrderHistory;
 import com.internal.agro.entity.order.OrderItem;
@@ -22,9 +23,15 @@ import com.internal.agro.response.order.OrderStatsResponse;
 import com.internal.agro.service.OrderService;
 import com.internal.agro.util.SecurityUtils;
 import lombok.RequiredArgsConstructor;
+import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.web.server.ResponseStatusException;
+
+import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
+import java.util.stream.Collectors;
 
 @Service
 @RequiredArgsConstructor
@@ -40,8 +47,15 @@ public class OrderServiceImpl implements OrderService {
 
     @Override
     @Transactional
-    public OrderResponse createOrderFromCart(String comment) {
+    public List<OrderResponse> createOrdersFromCart(String comment) {
         CustomerProfile customer = securityUtils.getCurrentCustomer();
+
+        if (!customer.isProfileCompleted()) {
+            throw new ResponseStatusException(
+                    HttpStatus.BAD_REQUEST,
+                    "Пожалуйста, заполните профиль перед оформлением заказа"
+            );
+        }
 
         Cart cart = cartRepository.findByCustomerAndStatus(customer, CartStatus.ACTIVE)
                 .orElseThrow(() -> new RuntimeException("Active cart not found"));
@@ -50,53 +64,70 @@ public class OrderServiceImpl implements OrderService {
             throw new RuntimeException("Cannot create order from empty cart");
         }
 
-        Order order = new Order();
-        order.setCustomer(customer);
-        order.setStatus(OrderStatus.CREATED);
-        order.setTotalAmount(cart.getTotalPrice());
+        Map<FarmerProfile, List<CartItem>> itemsByFarmer = cart.getItems().stream()
+                .collect(Collectors.groupingBy(item -> item.getProduct().getFarmer()));
 
-        for (CartItem cartItem : cart.getItems()) {
-            Product product = cartItem.getProduct();
-            int newStock = product.getStockQuantity() - cartItem.getQuantity();
+        List<OrderResponse> orderResponses = new ArrayList<>();
 
-            if (newStock < 0) {
-                throw new RuntimeException("Not enough stock for product: " + product.getTitle());
+        for (Map.Entry<FarmerProfile, List<CartItem>> entry : itemsByFarmer.entrySet()) {
+            FarmerProfile farmer = entry.getKey();
+            List<CartItem> farmerItems = entry.getValue();
+
+            Order order = new Order();
+            order.setCustomer(customer);
+            order.setFarmer(farmer);
+            order.setStatus(OrderStatus.CREATED);
+
+            double totalAmount = farmerItems.stream()
+                    .mapToDouble(CartItem::getSubtotal)
+                    .sum();
+            order.setTotalAmount(totalAmount);
+
+            for (CartItem cartItem : farmerItems) {
+                Product product = cartItem.getProduct();
+                int newStock = product.getStockQuantity() - cartItem.getQuantity();
+
+                if (newStock < 0) {
+                    throw new RuntimeException("Not enough stock for product: " + product.getTitle());
+                }
+
+                product.setStockQuantity(newStock);
+                product.setOrdersCount(product.getOrdersCount() + 1);
+
+                if (newStock == 0) {
+                    product.setStatus(ProductStatus.ARCHIVED);
+                }
+
+                OrderItem item = OrderItem.builder()
+                        .order(order)
+                        .product(product)
+                        .farmer(farmer)
+                        .quantity(cartItem.getQuantity())
+                        .priceAtOrder(cartItem.getPriceAtAddition())
+                        .subtotal(cartItem.getSubtotal())
+                        .build();
+
+                order.getItems().add(item);
             }
 
-            product.setStockQuantity(newStock);
-            product.setOrdersCount(product.getOrdersCount() + 1);
-
-            if (newStock == 0) {
-                product.setStatus(ProductStatus.ARCHIVED);
-            }
-
-            OrderItem item = OrderItem.builder()
+            OrderHistory history = OrderHistory.builder()
                     .order(order)
-                    .product(product)
-                    .farmer(product.getFarmer())
-                    .quantity(cartItem.getQuantity())
-                    .priceAtOrder(cartItem.getPriceAtAddition())
-                    .subtotal(cartItem.getSubtotal())
+                    .status(OrderStatus.CREATED)
+                    .comment(comment != null ? comment : "Order created from cart")
                     .build();
 
-            order.getItems().add(item);
+            order.getHistory().add(history);
+            orderRepository.save(order);
+
+            orderEventListeners.forEach(listener -> listener.onOrderCreated(order));
+
+            orderResponses.add(orderMapper.toResponse(order));
         }
-
-        OrderHistory history = OrderHistory.builder()
-                .order(order)
-                .status(OrderStatus.CREATED)
-                .comment(comment != null ? comment : "Order created from cart")
-                .build();
-
-        order.getHistory().add(history);
-        orderRepository.save(order);
-
-        orderEventListeners.forEach(listener -> listener.onOrderCreated(order));
 
         cart.setStatus(CartStatus.ORDERED);
         cartRepository.save(cart);
 
-        return orderMapper.toResponse(order);
+        return orderResponses;
     }
 
     @Override
@@ -136,6 +167,14 @@ public class OrderServiceImpl implements OrderService {
     public List<OrderResponse> getMyOrders() {
         CustomerProfile customer = securityUtils.getCurrentCustomer();
         return orderMapper.toResponseList(orderRepository.findAllByCustomerId(customer.getId()));
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public List<OrderResponse> getFarmerOrders() {
+        FarmerProfile farmerProfile = securityUtils.getCurrentFarmer();
+        List<Order> orders = orderRepository.findAllByFarmer(farmerProfile);
+        return orderMapper.toResponseList(orders);
     }
 
     @Override

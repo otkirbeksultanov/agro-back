@@ -1,5 +1,6 @@
 package com.internal.agro.repository;
 
+import com.internal.agro.entity.farmer.FarmerProfile;
 import com.internal.agro.entity.product.Product;
 import com.internal.agro.entity.product.ProductStatus;
 import org.springframework.data.domain.Page;
@@ -27,5 +28,7 @@ public interface ProductRepository extends JpaRepository<Product, Long>, JpaSpec
     List<Product> searchByName(@Param("query") String query, Pageable pageable);
 
     Product getProductById(Long id);
+
+    Page<Product> findAllByFarmer(FarmerProfile farmer, Pageable pageable);
 }
 

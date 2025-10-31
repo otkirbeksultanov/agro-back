@@ -44,7 +44,7 @@ public class LowStockNotificationListener implements OrderEventListener {
                     .build();
 
             notificationRepository.save(notification);
-            notificationService.sendOrderNotification(farmer, message);
+            notificationService.sendOrderNotification(farmer, notification);
         });
     }
 }

@@ -32,6 +32,7 @@ public class CustomerServiceImpl implements CustomerService {
             CustomerProfile profile = new CustomerProfile();
             profile.setUserId(keycloakId);
             profile.setEmail(securityUtils.getClaim("email"));
+            profile.setProfileCompleted(false);
 
             profile.setAvatarUrl("http://localhost:9000/files/avatars/default-avatar.png");
 
@@ -52,6 +53,7 @@ public class CustomerServiceImpl implements CustomerService {
         existingProfile.setTown(updateCustomerProfile.getTown());
         existingProfile.setProvince(updateCustomerProfile.getProvince());
         existingProfile.setAddress(updateCustomerProfile.getAddress());
+        existingProfile.setProfileCompleted(true);
 
         return customerRepository.save(existingProfile);
     }
