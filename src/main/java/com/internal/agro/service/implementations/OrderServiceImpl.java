@@ -53,7 +53,7 @@ public class OrderServiceImpl implements OrderService {
         if (!customer.isProfileCompleted()) {
             throw new ResponseStatusException(
                     HttpStatus.BAD_REQUEST,
-                    "Пожалуйста, заполните профиль перед оформлением заказа"
+                    "Please complete your profile"
             );
         }
 

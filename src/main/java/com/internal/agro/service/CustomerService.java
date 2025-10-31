@@ -7,7 +7,7 @@ import org.springframework.web.multipart.MultipartFile;
 
 public interface CustomerService {
     CustomerProfile getProfileByUserId(String userId);
-    void createIfNotExists(String keycloakId, String email);
+    void createIfNotExists(String keycloakId, String email, String firstName, String lastName);
     CustomerProfile updateProfile(UpdateCustomerProfile updateCustomerProfile);
     CustomerProfile updateAvatar(MultipartFile avatar);
 }

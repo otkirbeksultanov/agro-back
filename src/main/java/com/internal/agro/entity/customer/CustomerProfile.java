@@ -10,7 +10,9 @@ import java.util.ArrayList;
 import java.util.List;
 
 @Entity
-@Table(name = "customer_profiles")
+@Table(name = "customer_profiles", uniqueConstraints = {
+        @UniqueConstraint(columnNames = "user_id")
+})
 @Getter
 @Setter
 @NoArgsConstructor

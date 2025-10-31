@@ -38,7 +38,7 @@ public class SecurityConfig {
                                 "/ws/**",
                                 "/"
                         ).permitAll()
-                        .requestMatchers("/api/v1/farmer/**").hasRole("FARMER")
+                        .requestMatchers("/api/v1/farmer/**", "api/v1/campaigns").hasRole("FARMER")
                         .requestMatchers("/api/v1/customer/**").hasRole("CUSTOMER")
                         .requestMatchers("/api/v1/admin/**").hasRole("ADMIN")
                         .anyRequest().authenticated()

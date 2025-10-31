@@ -7,12 +7,16 @@ import com.internal.agro.request.UpdateCustomerProfile;
 import com.internal.agro.service.CustomerService;
 import com.internal.agro.util.SecurityUtils;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.multipart.MultipartFile;
 
 import java.time.LocalDateTime;
 
+@Slf4j
 @Service
 @RequiredArgsConstructor
 public class CustomerServiceImpl implements CustomerService {
@@ -26,18 +30,28 @@ public class CustomerServiceImpl implements CustomerService {
                 .orElseThrow(() -> new RuntimeException("Customer profile not found for user ID: " + userId));
     }
 
+    @Override
     @Transactional
-    public void createIfNotExists(String keycloakId, String email) {
+    public void createIfNotExists(String keycloakId, String email, String firstName, String lastName) {
         if (!customerRepository.existsByUserId(keycloakId)) {
-            CustomerProfile profile = new CustomerProfile();
-            profile.setUserId(keycloakId);
-            profile.setEmail(securityUtils.getClaim("email"));
-            profile.setProfileCompleted(false);
-
-            profile.setAvatarUrl("http://localhost:9000/files/avatars/default-avatar.png");
-
-            customerRepository.save(profile);
+            try {
+                saveNewProfile(keycloakId, email, firstName, lastName);
+            } catch (DataIntegrityViolationException e) {
+                log.warn("Profile already created concurrently for user {}", keycloakId);
+            }
         }
+    }
+
+    @Transactional(propagation = Propagation.REQUIRES_NEW)
+    public void saveNewProfile(String keycloakId, String email, String firstName, String lastName) {
+        CustomerProfile profile = new CustomerProfile();
+        profile.setUserId(keycloakId);
+        profile.setEmail(email);
+        profile.setFirstName(firstName);
+        profile.setLastName(lastName);
+        profile.setProfileCompleted(false);
+        profile.setAvatarUrl("http://localhost:9000/files/avatars/default-avatar.png");
+        customerRepository.save(profile);
     }
 
     @Transactional

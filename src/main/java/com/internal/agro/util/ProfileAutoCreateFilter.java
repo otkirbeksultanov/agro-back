@@ -30,8 +30,10 @@ public class ProfileAutoCreateFilter extends OncePerRequestFilter {
         if (authentication != null && authentication.getPrincipal() instanceof Jwt jwt) {
             String keycloakId = jwt.getSubject();
             String email = jwt.getClaimAsString("email");
+            String firstName = jwt.getClaimAsString("given_name");
+            String lastName = jwt.getClaimAsString("family_name");
 
-            customerService.createIfNotExists(keycloakId, email);
+            customerService.createIfNotExists(keycloakId, email, firstName, lastName);
         }
 
         filterChain.doFilter(request, response);
