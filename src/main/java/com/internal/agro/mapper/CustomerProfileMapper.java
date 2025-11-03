@@ -16,8 +16,8 @@ public interface CustomerProfileMapper {
     @Mapping(target = "phone", source = "phone")
     @Mapping(target = "town", source = "town")
     @Mapping(target = "province", source = "province")
-    @Mapping(target = "address", source = "address")
     @Mapping(target = "avatarUrl", source = "avatarUrl")
+    @Mapping(target = "addresses", source = "addresses")
     CustomerProfileDto toDto(CustomerProfile entity);
 
     @Mapping(target = "id", source = "id")
@@ -25,7 +25,7 @@ public interface CustomerProfileMapper {
     @Mapping(target = "phone", source = "phone")
     @Mapping(target = "town", source = "town")
     @Mapping(target = "province", source = "province")
-    @Mapping(target = "address", source = "address")
     @Mapping(target = "avatarUrl", source = "avatarUrl")
+    @Mapping(target = "addresses", ignore = true)
     CustomerProfile toEntity(CustomerProfileDto dto);
 }

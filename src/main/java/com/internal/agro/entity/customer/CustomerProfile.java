@@ -38,8 +38,6 @@ public class CustomerProfile extends Auditable {
 
     private String email;
 
-    private String address;
-
     private String avatarUrl;
 
     @OneToMany(mappedBy = "customer", cascade = CascadeType.ALL)
@@ -47,4 +45,7 @@ public class CustomerProfile extends Auditable {
 
     @Column(nullable = false)
     private boolean profileCompleted = false;
+
+    @OneToMany(mappedBy = "customerProfile", cascade = CascadeType.ALL, orphanRemoval = true)
+    private List<Address> addresses = new ArrayList<>();
 }

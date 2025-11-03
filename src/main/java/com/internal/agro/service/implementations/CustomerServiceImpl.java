@@ -66,7 +66,6 @@ public class CustomerServiceImpl implements CustomerService {
         existingProfile.setPhone(updateCustomerProfile.getPhone());
         existingProfile.setTown(updateCustomerProfile.getTown());
         existingProfile.setProvince(updateCustomerProfile.getProvince());
-        existingProfile.setAddress(updateCustomerProfile.getAddress());
         existingProfile.setProfileCompleted(true);
 
         return customerRepository.save(existingProfile);
