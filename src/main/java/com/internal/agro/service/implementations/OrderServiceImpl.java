@@ -3,20 +3,15 @@ package com.internal.agro.service.implementations;
 import com.internal.agro.entity.cart.Cart;
 import com.internal.agro.entity.cart.CartItem;
 import com.internal.agro.entity.cart.CartStatus;
+import com.internal.agro.entity.customer.Address;
 import com.internal.agro.entity.customer.CustomerProfile;
 import com.internal.agro.entity.farmer.FarmerProfile;
-import com.internal.agro.entity.order.Order;
-import com.internal.agro.entity.order.OrderHistory;
-import com.internal.agro.entity.order.OrderItem;
-import com.internal.agro.entity.order.OrderStatus;
+import com.internal.agro.entity.order.*;
 import com.internal.agro.entity.product.Product;
 import com.internal.agro.entity.product.ProductStatus;
 import com.internal.agro.listener.OrderEventListener;
 import com.internal.agro.mapper.OrderMapper;
-import com.internal.agro.repository.CartRepository;
-import com.internal.agro.repository.CustomerProfileRepository;
-import com.internal.agro.repository.OrderRepository;
-import com.internal.agro.repository.ProductRepository;
+import com.internal.agro.repository.*;
 import com.internal.agro.request.order.OrderRequest;
 import com.internal.agro.response.order.OrderResponse;
 import com.internal.agro.response.order.OrderStatsResponse;
@@ -40,6 +35,7 @@ public class OrderServiceImpl implements OrderService {
 
     private final OrderRepository orderRepository;
     private final ProductRepository productRepository;
+    private final AddressRepository addressRepository;
     private final SecurityUtils securityUtils;
     private final OrderMapper orderMapper;
     private final CartRepository cartRepository;
@@ -47,15 +43,8 @@ public class OrderServiceImpl implements OrderService {
 
     @Override
     @Transactional
-    public List<OrderResponse> createOrdersFromCart(String comment) {
+    public List<OrderResponse> createOrdersFromCart(OrderRequest request) {
         CustomerProfile customer = securityUtils.getCurrentCustomer();
-
-        if (!customer.isProfileCompleted()) {
-            throw new ResponseStatusException(
-                    HttpStatus.BAD_REQUEST,
-                    "Please complete your profile"
-            );
-        }
 
         Cart cart = cartRepository.findByCustomerAndStatus(customer, CartStatus.ACTIVE)
                 .orElseThrow(() -> new RuntimeException("Active cart not found"));
@@ -63,6 +52,10 @@ public class OrderServiceImpl implements OrderService {
         if (cart.getItems().isEmpty()) {
             throw new RuntimeException("Cannot create order from empty cart");
         }
+
+        Address address = addressRepository.findById(request.getAddressId())
+                .filter(a -> a.getCustomerProfile().equals(customer))
+                .orElseThrow(() -> new RuntimeException("Invalid address"));
 
         Map<FarmerProfile, List<CartItem>> itemsByFarmer = cart.getItems().stream()
                 .collect(Collectors.groupingBy(item -> item.getProduct().getFarmer()));
@@ -76,7 +69,11 @@ public class OrderServiceImpl implements OrderService {
             Order order = new Order();
             order.setCustomer(customer);
             order.setFarmer(farmer);
+            order.setShippingAddress(address);
+            order.setPaymentMethod(request.getPaymentMethod());
             order.setStatus(OrderStatus.CREATED);
+            order.setPaymentStatus(PaymentStatus.PENDING);
+            order.setComment(request.getComment());
 
             double totalAmount = farmerItems.stream()
                     .mapToDouble(CartItem::getSubtotal)
@@ -113,14 +110,13 @@ public class OrderServiceImpl implements OrderService {
             OrderHistory history = OrderHistory.builder()
                     .order(order)
                     .status(OrderStatus.CREATED)
-                    .comment(comment != null ? comment : "Order created from cart")
+                    .comment(order.getComment())
                     .build();
 
             order.getHistory().add(history);
+
             orderRepository.save(order);
-
             orderEventListeners.forEach(listener -> listener.onOrderCreated(order));
-
             orderResponses.add(orderMapper.toResponse(order));
         }
 
@@ -128,38 +124,6 @@ public class OrderServiceImpl implements OrderService {
         cartRepository.save(cart);
 
         return orderResponses;
-    }
-
-    @Override
-    public OrderResponse createOrder(OrderRequest request) {
-        CustomerProfile customer = securityUtils.getCurrentCustomer();
-
-        Order order = orderMapper.toEntity(request);
-        order.setCustomer(customer);
-        order.setStatus(OrderStatus.CREATED);
-
-        double total = 0.0;
-        for (var itemReq : request.getItems()) {
-            Product product = productRepository.findById(itemReq.getProductId())
-                    .orElseThrow(() -> new RuntimeException("Product not found: " + itemReq.getProductId()));
-
-            OrderItem item = OrderItem.builder()
-                    .order(order)
-                    .product(product)
-                    .farmer(product.getFarmer())
-                    .quantity(itemReq.getQuantity())
-                    .priceAtOrder(product.getFinalPrice())
-                    .subtotal(product.getFinalPrice() * itemReq.getQuantity())
-                    .build();
-
-            order.getItems().add(item);
-            total += item.getSubtotal();
-        }
-
-        order.setTotalAmount(total);
-        orderRepository.save(order);
-
-        return orderMapper.toResponse(order);
     }
 
     @Override

@@ -16,6 +16,7 @@ public interface CartMapper {
     @Mapping(source = "product.slug", target = "productSlug")
     @Mapping(source = "product.title", target = "productTitle")
     @Mapping(source = "product.mainImage", target = "productImage")
+    @Mapping(source = "product.unit", target = "unit")
     @Mapping(target = "subtotal", expression = "java(item.getSubtotal())")
     CartItemResponse toCartItemResponse(CartItem item);
 

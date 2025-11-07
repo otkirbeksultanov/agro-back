@@ -17,13 +17,10 @@ public class OrderController {
     private final OrderService orderService;
 
     @PostMapping("/from-cart")
-    public ResponseEntity<List<OrderResponse>> createOrderFromCart(@RequestParam(required = false) String comment) {
-        return ResponseEntity.ok(orderService.createOrdersFromCart(comment));
-    }
-
-    @PostMapping
-    public ResponseEntity<OrderResponse> createOrder(@RequestBody OrderRequest request) {
-        return ResponseEntity.ok(orderService.createOrder(request));
+    public ResponseEntity<List<OrderResponse>> createOrderFromCart(
+            @RequestBody OrderRequest orderRequest
+    ) {
+        return ResponseEntity.ok(orderService.createOrdersFromCart(orderRequest));
     }
 
     @GetMapping

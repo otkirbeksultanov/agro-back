@@ -57,7 +57,6 @@ public class KeycloakAdminService {
                 Map.class
         ).getBody();
 
-        // Добавляем роль пользователю
         restTemplate.exchange(
                 keycloakUrl + "/admin/realms/" + realm + "/users/" + keycloakUserId + "/role-mappings/realm",
                 HttpMethod.POST,

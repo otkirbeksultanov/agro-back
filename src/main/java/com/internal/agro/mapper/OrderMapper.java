@@ -11,14 +11,17 @@ import org.mapstruct.*;
 
 import java.util.List;
 
-@Mapper(componentModel = "spring", uses = {})
+@Mapper(componentModel = "spring")
 public interface OrderMapper {
 
-    @Mapping(target = "items", ignore = true)
     @Mapping(target = "id", ignore = true)
     @Mapping(target = "status", constant = "CREATED")
+    @Mapping(target = "paymentStatus", constant = "PENDING")
     @Mapping(target = "totalAmount", ignore = true)
+    @Mapping(target = "items", ignore = true)
     @Mapping(target = "history", ignore = true)
+    @Mapping(target = "customer", ignore = true)
+    @Mapping(target = "farmer", ignore = true)
     Order toEntity(OrderRequest request);
 
     @Mapping(target = "items", source = "items")
@@ -38,4 +41,3 @@ public interface OrderMapper {
     OrderHistoryResponse toHistoryResponse(OrderHistory entity);
     List<OrderHistoryResponse> toHistoryResponseList(List<OrderHistory> history);
 }
-

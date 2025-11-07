@@ -26,12 +26,6 @@ public class FarmerController {
     private final FarmerService farmerService;
     private final FarmerProfileMapper farmerProfileMapper;
 
-    @PostMapping("/create-profile")
-    public ResponseEntity<FarmerProfileDto> createProfile() {
-        FarmerProfile createdProfile = farmerService.createProfile();
-        return ResponseEntity.ok(farmerProfileMapper.toDto(createdProfile));
-    }
-
     @GetMapping("/profile")
     public ResponseEntity<FarmerProfileDto> getProfile() {
         FarmerProfile farmerProfile = farmerService.getFarmerProfile();

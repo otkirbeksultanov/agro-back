@@ -1,6 +1,7 @@
 package com.internal.agro.response;
 
 
+import com.internal.agro.entity.product.UnitType;
 import lombok.Data;
 
 @Data
@@ -11,6 +12,7 @@ public class CartItemResponse {
     private String productTitle;
     private String productImage;
     private Double priceAtAddition;
+    private UnitType unit;
     private Integer quantity;
     private Double subtotal;
 }

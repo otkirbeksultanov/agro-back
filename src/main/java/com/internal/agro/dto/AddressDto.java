@@ -1,16 +1,15 @@
 package com.internal.agro.dto;
 
+import com.fasterxml.jackson.annotation.JsonProperty;
 import lombok.Data;
 
 @Data
 public class AddressDto {
     private Long id;
-    private String recipientName;
-    private String phoneNumber;
     private String street;
-    private String city;
-    private String state;
-    private String zipCode;
-    private String country;
+    private String notes;
+    private String longitude;
+    private String latitude;
+    @JsonProperty("default")
     private boolean isDefault;
 }

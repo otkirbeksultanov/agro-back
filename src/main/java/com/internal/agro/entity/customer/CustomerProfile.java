@@ -43,9 +43,6 @@ public class CustomerProfile extends Auditable {
     @OneToMany(mappedBy = "customer", cascade = CascadeType.ALL)
     private List<Cart> carts = new ArrayList<>();
 
-    @Column(nullable = false)
-    private boolean profileCompleted = false;
-
     @OneToMany(mappedBy = "customerProfile", cascade = CascadeType.ALL, orphanRemoval = true)
     private List<Address> addresses = new ArrayList<>();
 }

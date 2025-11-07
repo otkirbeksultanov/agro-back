@@ -1,10 +1,11 @@
 package com.internal.agro.request.order;
 
+import com.internal.agro.entity.order.PaymentMethod;
 import lombok.Data;
-import java.util.List;
 
 @Data
 public class OrderRequest {
-    private List<OrderItemRequest> items;
+    private Long addressId;
     private String comment;
+    private PaymentMethod paymentMethod;
 }

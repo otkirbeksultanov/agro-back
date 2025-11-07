@@ -49,7 +49,6 @@ public class CustomerServiceImpl implements CustomerService {
         profile.setEmail(email);
         profile.setFirstName(firstName);
         profile.setLastName(lastName);
-        profile.setProfileCompleted(false);
         profile.setAvatarUrl("http://localhost:9000/files/avatars/default-avatar.png");
         customerRepository.save(profile);
     }
@@ -66,7 +65,6 @@ public class CustomerServiceImpl implements CustomerService {
         existingProfile.setPhone(updateCustomerProfile.getPhone());
         existingProfile.setTown(updateCustomerProfile.getTown());
         existingProfile.setProvince(updateCustomerProfile.getProvince());
-        existingProfile.setProfileCompleted(true);
 
         return customerRepository.save(existingProfile);
     }
