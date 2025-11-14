@@ -87,4 +87,10 @@ public class ProductRatingServiceImpl implements ProductRatingService {
         return ratingsPage.map(productRatingMapper::toCustomerDto);
     }
 
+    @Override
+    public boolean hasRated(Long productId) {
+        CustomerProfile customerProfile = securityUtils.getCurrentCustomer();
+        return productRatingRepository.existsByProductIdAndCustomerId(productId, customerProfile.getId());
+    }
+
 }

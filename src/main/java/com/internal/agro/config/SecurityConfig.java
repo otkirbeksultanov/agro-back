@@ -5,7 +5,9 @@ import com.internal.agro.util.ProfileAutoCreateFilter;
 import lombok.RequiredArgsConstructor;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.http.HttpMethod;
 import org.springframework.security.config.Customizer;
+import org.springframework.security.config.annotation.method.configuration.EnableMethodSecurity;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.config.annotation.web.configuration.EnableWebSecurity;
 import org.springframework.security.config.http.SessionCreationPolicy;
@@ -15,6 +17,7 @@ import org.springframework.security.web.SecurityFilterChain;
 
 @Configuration
 @EnableWebSecurity
+@EnableMethodSecurity(prePostEnabled = true)
 @RequiredArgsConstructor
 public class SecurityConfig {
 
@@ -28,9 +31,6 @@ public class SecurityConfig {
                 .csrf(csrf -> csrf.disable())
                 .authorizeHttpRequests(auth -> auth
                         .requestMatchers(
-                                "/api/v1/products/**",
-                                "/api/v1/rating/**",
-                                "/api/v1/categories/**",
                                 "/swagger-ui/**",
                                 "/v3/api-docs/**",
                                 "/swagger-resources/**",
@@ -38,8 +38,28 @@ public class SecurityConfig {
                                 "/ws/**",
                                 "/"
                         ).permitAll()
-                        .requestMatchers("/api/v1/farmer/**", "api/v1/campaigns").hasRole("FARMER")
-                        .requestMatchers("/api/v1/customer/**").hasRole("CUSTOMER")
+                        .requestMatchers(
+                                "/api/v1/products/published",
+                                "/api/v1/products/search",
+                                "/api/v1/products/slug/**",
+                                "/api/v1/products/id/**"
+                        ).permitAll()
+
+                        .requestMatchers(
+                                "/api/v1/categories",
+                                "/api/v1/categories/list/with-attributes"
+                        ).permitAll()
+
+                        .requestMatchers(HttpMethod.GET, "/api/v1/rating/*").permitAll()
+
+                        .requestMatchers(HttpMethod.GET, "/api/v1/favorites/count/*").permitAll()
+
+                        .requestMatchers(
+                                "/api/v1/products/**"
+                        ).hasRole("FARMER")
+
+                        .requestMatchers("/api/v1/farmer/**", "api/v1/campaigns/**").hasRole("FARMER")
+                        .requestMatchers("/api/v1/customer/**", "api/v1/cart/**", "api/v1/addresses/**").hasRole("CUSTOMER")
                         .requestMatchers("/api/v1/admin/**").hasRole("ADMIN")
                         .anyRequest().authenticated()
                 )

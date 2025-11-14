@@ -14,4 +14,5 @@ public interface OrderService {
     void deleteOrder(Long id);
     List<OrderResponse> createOrdersFromCart(OrderRequest request);
     OrderStatsResponse getOrderStats();
+    boolean hasOrderedProduct(Long productId);
 }

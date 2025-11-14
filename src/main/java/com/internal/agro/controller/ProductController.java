@@ -42,6 +42,7 @@ public class ProductController {
     private final ProductMapper productMapper;
     private final ProductExportService exportService;
 
+    @PreAuthorize("hasRole('FARMER')")
     @GetMapping
     @Operation(
             summary = "Получить все товары",
@@ -56,16 +57,19 @@ public class ProductController {
         return ResponseEntity.ok(page);
     }
 
+    @PreAuthorize("permitAll()")
     @GetMapping("/slug/{slug}")
     public ProductDetailDto getProduct(@PathVariable String slug) {
         return productMapper.toDetailDto(productService.getProductBySlug(slug));
     }
 
+    @PreAuthorize("permitAll()")
     @GetMapping("/id/{id}")
     public ProductListDto getProductById(@PathVariable Long id) {
         return productMapper.toProductListDto(productService.getProductById(id));
     }
 
+    @PreAuthorize("permitAll()")
     @GetMapping("/published")
     public PageResponse<ProductListDto> getPublishedProducts(
             @RequestParam(defaultValue = "0") int pageNumber,
@@ -139,6 +143,7 @@ public class ProductController {
         return ResponseEntity.ok(response);
     }
 
+    @PreAuthorize("permitAll()")
     @GetMapping("/search")
     @Operation(
             summary = "Поиск товаров по названию",
@@ -152,12 +157,14 @@ public class ProductController {
         return ResponseEntity.ok(page);
     }
 
+    @PreAuthorize("hasRole('FARMER')")
     @DeleteMapping("/{id}")
     public ResponseEntity<Void> deleteProductById(@PathVariable Long id) {
         productService.deleteProductById(id);
         return ResponseEntity.noContent().build();
     }
 
+    @PreAuthorize("hasRole('FARMER')")
     @GetMapping("/export")
     public ResponseEntity<byte[]> exportProductsToExcel() throws IOException {
         ByteArrayInputStream in = exportService.exportProductsToExcel();
@@ -168,6 +175,7 @@ public class ProductController {
                 .body(in.readAllBytes());
     }
 
+    @PreAuthorize("hasRole('FARMER')")
     @PatchMapping("/restore/{id}")
     public ResponseEntity<Void> restoreProduct(@PathVariable Long id) {
         productService.restoreProduct(id);

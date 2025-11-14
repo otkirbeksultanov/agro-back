@@ -1,15 +1,17 @@
 package com.internal.agro.service.implementations;
 
-import com.internal.agro.entity.Campaign;
+import com.internal.agro.entity.campaign.Campaign;
+import com.internal.agro.entity.campaign.CampaignProduct;
+import com.internal.agro.entity.campaign.CampaignType;
 import com.internal.agro.entity.farmer.FarmerProfile;
 import com.internal.agro.entity.product.Product;
 import com.internal.agro.exception.ResourceNotFoundException;
 import com.internal.agro.mapper.CampaignMapper;
+import com.internal.agro.repository.CampaignProductRepository;
 import com.internal.agro.repository.CampaignRepository;
 import com.internal.agro.repository.ProductRepository;
 import com.internal.agro.request.CreateCampaignRequest;
 import com.internal.agro.response.CampaignResponse;
-import com.internal.agro.response.ProductResponse;
 import com.internal.agro.service.CampaignService;
 import com.internal.agro.util.SecurityUtils;
 import jakarta.persistence.EntityNotFoundException;
@@ -28,16 +30,21 @@ public class CampaignServiceImpl implements CampaignService {
     private final SecurityUtils securityUtils;
     private final ProductRepository productRepository;
     private final CampaignRepository campaignRepository;
+    private final CampaignProductRepository campaignProductRepository;
     private final CampaignMapper campaignMapper;
+
+    // ======================
+    // Получение кампаний
+    // ======================
 
     @Override
     public CampaignResponse getCampaignById(Long id) {
-        FarmerProfile farmerProfile = securityUtils.getCurrentFarmer();
+        FarmerProfile farmer = securityUtils.getCurrentFarmer();
 
         Campaign campaign = campaignRepository.findById(id)
                 .orElseThrow(() -> new EntityNotFoundException("Акция не найдена"));
 
-        if (!campaign.getFarmer().getId().equals(farmerProfile.getId())) {
+        if (!campaign.getFarmer().getId().equals(farmer.getId())) {
             throw new SecurityException("Вы не можете просматривать чужую акцию");
         }
 
@@ -46,24 +53,37 @@ public class CampaignServiceImpl implements CampaignService {
 
     @Override
     public List<CampaignResponse> getMyCampaigns() {
-        FarmerProfile farmerProfile = securityUtils.getCurrentFarmer();
-        List<Campaign> campaign = campaignRepository.getCampaignsByFarmer(farmerProfile);
-        return campaignMapper.toResponseList(campaign);
+        FarmerProfile farmer = securityUtils.getCurrentFarmer();
+        List<Campaign> campaigns = campaignRepository.getCampaignsByFarmer(farmer);
+
+        return campaignMapper.toResponseList(campaigns);
     }
 
+    // ======================
+    // Создание кампаний
+    // ======================
+
+    @Transactional
     @Override
     public CampaignResponse createCampaign(CreateCampaignRequest request) {
         if (request.getStartDate().isAfter(request.getEndDate())) {
             throw new IllegalArgumentException("Дата начала не может быть позже даты окончания");
         }
 
-        FarmerProfile farmer = securityUtils.getCurrentFarmer();
+        CampaignType type = request.getType();
+        FarmerProfile farmer = null;
+
+        if (type == CampaignType.SELLER) {
+            farmer = securityUtils.getCurrentFarmer();
+        }
 
         List<Product> products = productRepository.findAllById(request.getProductIds());
 
-        for (Product product : products) {
-            if (!product.getFarmer().getUserId().equals(farmer.getUserId())) {
-                throw new SecurityException("Вы не можете добавить скидку к чужому товару: " + product.getTitle());
+        if (type == CampaignType.SELLER && farmer != null) {
+            for (Product product : products) {
+                if (!product.getFarmer().getUserId().equals(farmer.getUserId())) {
+                    throw new SecurityException("Вы не можете добавить скидку к чужому товару: " + product.getTitle());
+                }
             }
         }
 
@@ -72,27 +92,33 @@ public class CampaignServiceImpl implements CampaignService {
                 .discountPercent(request.getDiscountPercent())
                 .startDate(request.getStartDate())
                 .endDate(request.getEndDate())
-                .isActive(true)
+                .active(true)
                 .farmer(farmer)
-                .products(products)
+                .type(type)
                 .build();
 
         campaignRepository.save(campaign);
 
-        LocalDateTime now = LocalDateTime.now();
-        products.forEach(product -> {
-            if (!request.getStartDate().isAfter(now) && !request.getEndDate().isBefore(now)) {
-                double discounted = product.getPrice() * (1 - request.getDiscountPercent() / 100);
-                product.setFinalPrice(Math.round(discounted * 100.0) / 100.0);
+        for (Product product : products) {
+            CampaignProduct cp = new CampaignProduct();
+            cp.setCampaign(campaign);
+            cp.setProduct(product);
+            if (type == CampaignType.SELLER) {
+                cp.setSellerDiscount(request.getDiscountPercent());
             } else {
-                product.setFinalPrice(product.getPrice());
+                cp.setMarketplaceDiscount(request.getDiscountPercent());
             }
-        });
+            cp.setApproved(true);
+            campaignProductRepository.save(cp);
+        }
 
-        productRepository.saveAll(products);
-
+        recalculateProductsFinalPrice(products);
         return campaignMapper.toResponse(campaign);
     }
+
+    // ======================
+    // Обновление кампании
+    // ======================
 
     @Override
     @Transactional
@@ -110,70 +136,125 @@ public class CampaignServiceImpl implements CampaignService {
             throw new IllegalArgumentException("Дата начала не может быть позже даты окончания");
         }
 
-        List<Product> oldProducts = new ArrayList<>(campaign.getProducts());
-        List<Product> newProducts = productRepository.findAllById(request.getProductIds());
-        List<Product> removedProducts = oldProducts.stream()
-                .filter(old -> newProducts.stream().noneMatch(n -> n.getId().equals(old.getId())))
-                .toList();
-
         campaign.setName(request.getName());
         campaign.setDiscountPercent(request.getDiscountPercent());
         campaign.setStartDate(request.getStartDate());
         campaign.setEndDate(request.getEndDate());
-        campaign.setProducts(newProducts);
-
-        LocalDateTime now = LocalDateTime.now();
-
-        newProducts.forEach(product -> {
-            if (!request.getStartDate().isAfter(now) && !request.getEndDate().isBefore(now)) {
-                double discounted = product.getPrice() * (1 - request.getDiscountPercent() / 100);
-                product.setFinalPrice(Math.round(discounted * 100.0) / 100.0);
-            } else {
-                product.setFinalPrice(product.getPrice());
-            }
-        });
-
-        removedProducts.forEach(product -> product.setFinalPrice(product.getPrice()));
-
-        productRepository.saveAll(newProducts);
-        productRepository.saveAll(removedProducts);
         campaignRepository.save(campaign);
 
+        campaignProductRepository.deleteAllByCampaign(campaign);
+
+        List<Product> newProducts = productRepository.findAllById(request.getProductIds());
+        for (Product product : newProducts) {
+            CampaignProduct cp = new CampaignProduct();
+            cp.setCampaign(campaign);
+            cp.setProduct(product);
+            if (campaign.getType() == CampaignType.SELLER) {
+                cp.setSellerDiscount(request.getDiscountPercent());
+            } else {
+                cp.setMarketplaceDiscount(request.getDiscountPercent());
+            }
+            cp.setApproved(true);
+            campaignProductRepository.save(cp);
+        }
+
+        recalculateProductsFinalPrice(newProducts);
         return campaignMapper.toResponse(campaign);
     }
 
+    // ======================
+    // Удаление кампании
+    // ======================
+
     @Override
     @Transactional
-    public void deleteCampaignById(Long id) {
+    public void deactivateCampaignById(Long id) {
         FarmerProfile farmer = securityUtils.getCurrentFarmer();
 
         Campaign campaign = campaignRepository.findById(id)
                 .orElseThrow(() -> new ResourceNotFoundException("Кампания не найдена"));
 
         if (!campaign.getFarmer().getId().equals(farmer.getId())) {
-            throw new SecurityException("Вы не можете удалить чужую акцию");
+            throw new SecurityException("Вы не можете деактивировать чужую акцию");
         }
 
-        List<Product> products = campaign.getProducts();
-        for (Product product : products) {
-            product.setFinalPrice(product.getPrice());
-        }
-        productRepository.saveAll(products);
-
-        campaign.getProducts().clear();
+        campaign.setActive(false);
         campaignRepository.save(campaign);
-        campaignRepository.delete(campaign);
-        campaignRepository.flush();
+
+        List<CampaignProduct> campaignProducts = campaignProductRepository.findByCampaign(campaign);
+        campaignProducts.forEach(cp -> cp.setApproved(false));
+        campaignProductRepository.saveAll(campaignProducts);
+
+        List<Product> products = campaignProducts.stream()
+                .map(CampaignProduct::getProduct)
+                .distinct()
+                .toList();
+
+        products.forEach(p -> p.setFinalPrice(p.getPrice()));
+        productRepository.saveAll(products);
     }
+
+    // ======================
+    // Подсчёт скидки и авто-деактивация
+    // ======================
+
+    private void recalculateProductsFinalPrice(List<Product> products) {
+        products.forEach(this::recalculateProductFinalPrice);
+        productRepository.saveAll(products);
+    }
+
+    private void recalculateProductFinalPrice(Product product) {
+        double basePrice = product.getPrice();
+        double totalDiscount = 0.0;
+        LocalDateTime now = LocalDateTime.now();
+
+        List<CampaignProduct> activeCampaignProducts = product.getCampaignProducts().stream()
+                .filter(cp -> {
+                    Campaign c = cp.getCampaign();
+                    boolean activeNow = c.getActive() &&
+                            !c.getStartDate().isAfter(now) &&
+                            !c.getEndDate().isBefore(now);
+                    if (!activeNow && c.getActive()) {
+                        c.setActive(false);
+                        campaignRepository.save(c);
+                    }
+                    return activeNow;
+                })
+                .toList();
+
+        for (CampaignProduct cp : activeCampaignProducts) {
+            if (cp.getSellerDiscount() != null)
+                totalDiscount += cp.getSellerDiscount();
+            if (cp.getMarketplaceDiscount() != null)
+                totalDiscount += cp.getMarketplaceDiscount();
+        }
+
+        if (totalDiscount > 100) totalDiscount = 100;
+        double finalPrice = basePrice * (1 - totalDiscount / 100);
+        product.setFinalPrice(Math.round(finalPrice * 100.0) / 100.0);
+    }
+
+    // ======================
+    // Вспомогательные методы
+    // ======================
 
     @Override
     public Double getActiveDiscountForProduct(Product product) {
         LocalDateTime now = LocalDateTime.now();
 
-        return product.getCampaigns().stream()
-                .filter(Campaign::getIsActive)
-                .filter(c -> !c.getStartDate().isAfter(now) && !c.getEndDate().isBefore(now))
-                .map(Campaign::getDiscountPercent)
+        return product.getCampaignProducts().stream()
+                .filter(cp -> {
+                    Campaign c = cp.getCampaign();
+                    return c.getActive() &&
+                            !c.getStartDate().isAfter(now) &&
+                            !c.getEndDate().isBefore(now);
+                })
+                .map(cp -> {
+                    double discount = 0.0;
+                    if (cp.getSellerDiscount() != null) discount += cp.getSellerDiscount();
+                    if (cp.getMarketplaceDiscount() != null) discount += cp.getMarketplaceDiscount();
+                    return discount;
+                })
                 .max(Double::compareTo)
                 .orElse(0.0);
     }

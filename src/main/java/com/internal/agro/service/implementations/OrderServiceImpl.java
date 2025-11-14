@@ -1,10 +1,13 @@
 package com.internal.agro.service.implementations;
 
+import com.internal.agro.entity.MarketplaceBalance;
+import com.internal.agro.entity.TransactionLog;
 import com.internal.agro.entity.cart.Cart;
 import com.internal.agro.entity.cart.CartItem;
 import com.internal.agro.entity.cart.CartStatus;
 import com.internal.agro.entity.customer.Address;
 import com.internal.agro.entity.customer.CustomerProfile;
+import com.internal.agro.entity.farmer.FarmerBalance;
 import com.internal.agro.entity.farmer.FarmerProfile;
 import com.internal.agro.entity.order.*;
 import com.internal.agro.entity.product.Product;
@@ -34,12 +37,14 @@ import java.util.stream.Collectors;
 public class OrderServiceImpl implements OrderService {
 
     private final OrderRepository orderRepository;
-    private final ProductRepository productRepository;
+    private final FarmerBalanceRepository farmerBalanceRepository;
     private final AddressRepository addressRepository;
     private final SecurityUtils securityUtils;
     private final OrderMapper orderMapper;
     private final CartRepository cartRepository;
     private final List<OrderEventListener> orderEventListeners;
+    private final MarketplaceBalanceRepository marketplaceBalanceRepository;
+    private final TransactionLogRepository transactionLogRepository;
 
     @Override
     @Transactional
@@ -62,6 +67,11 @@ public class OrderServiceImpl implements OrderService {
 
         List<OrderResponse> orderResponses = new ArrayList<>();
 
+        MarketplaceBalance marketplaceBalance = marketplaceBalanceRepository.findById(1L)
+                .orElseGet(() -> MarketplaceBalance.builder().balance(0.0).build());
+
+        double commissionRate = 0.1;
+
         for (Map.Entry<FarmerProfile, List<CartItem>> entry : itemsByFarmer.entrySet()) {
             FarmerProfile farmer = entry.getKey();
             List<CartItem> farmerItems = entry.getValue();
@@ -72,7 +82,7 @@ public class OrderServiceImpl implements OrderService {
             order.setShippingAddress(address);
             order.setPaymentMethod(request.getPaymentMethod());
             order.setStatus(OrderStatus.CREATED);
-            order.setPaymentStatus(PaymentStatus.PENDING);
+            order.setPaymentStatus(PaymentStatus.PAID);
             order.setComment(request.getComment());
 
             double totalAmount = farmerItems.stream()
@@ -116,6 +126,34 @@ public class OrderServiceImpl implements OrderService {
             order.getHistory().add(history);
 
             orderRepository.save(order);
+
+            // ---------- Начисление баланса фермеру ----------
+            FarmerBalance farmerBalance = farmerBalanceRepository.findByFarmer(farmer)
+                    .orElseGet(() -> {
+                        FarmerBalance b = new FarmerBalance();
+                        b.setFarmer(farmer);
+                        b.setBalance(0.0);
+                        return farmerBalanceRepository.save(b);
+                    });
+
+            double commission = totalAmount * commissionRate;
+            double totalForFarmer = totalAmount - commission;
+
+            farmerBalance.setBalance(farmerBalance.getBalance() + totalForFarmer);
+            farmerBalanceRepository.save(farmerBalance);
+
+            marketplaceBalance.setBalance(marketplaceBalance.getBalance() + commission);
+            marketplaceBalanceRepository.save(marketplaceBalance);
+
+            TransactionLog log = TransactionLog.builder()
+                    .farmer(farmer)
+                    .amount(totalForFarmer)
+                    .commission(commission)
+                    .type("SALE")
+                    .orderId(order.getId())
+                    .build();
+            transactionLogRepository.save(log);
+
             orderEventListeners.forEach(listener -> listener.onOrderCreated(order));
             orderResponses.add(orderMapper.toResponse(order));
         }
@@ -125,6 +163,7 @@ public class OrderServiceImpl implements OrderService {
 
         return orderResponses;
     }
+
 
     @Override
     @Transactional(readOnly = true)
@@ -187,5 +226,11 @@ public class OrderServiceImpl implements OrderService {
                 .delivered(delivered)
                 .cancelled(cancelled)
                 .build();
+    }
+
+    @Override
+    public boolean hasOrderedProduct(Long productId) {
+        CustomerProfile customerProfile = securityUtils.getCurrentCustomer();
+        return orderRepository.existsByCustomerIdAndItemsProductId(customerProfile.getId(), productId);
     }
 }

@@ -1,6 +1,7 @@
 package com.internal.agro.response;
 
 import com.internal.agro.dto.ProductShortDto;
+import com.internal.agro.entity.campaign.CampaignType;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Data;
@@ -19,7 +20,8 @@ public class CampaignResponse {
     private Double discountPercent;
     private LocalDateTime startDate;
     private LocalDateTime endDate;
-    private boolean isActive;
+    private Boolean active;
+    private CampaignType type;
 
     private List<ProductShortDto> products;
 }

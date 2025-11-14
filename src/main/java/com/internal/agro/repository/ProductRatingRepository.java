@@ -16,6 +16,8 @@ public interface ProductRatingRepository extends JpaRepository<ProductRating, Lo
     List<ProductRating> findByProductId(Long productId);
     Optional<ProductRating> findByProductIdAndCustomerId(Long productId, Long customerId);
 
+    boolean existsByProductIdAndCustomerId(Long productId, Long customerId);
+
     Page<ProductRating> findByProduct_Id(Long productId, Pageable pageable);
 
     Page<ProductRating> getProductRatingByCustomer(CustomerProfile customer, Pageable pageable);

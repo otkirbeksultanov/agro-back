@@ -22,8 +22,8 @@ import java.util.List;
 public class ProductRatingController {
 
     private final ProductRatingService productRatingService;
-    private final ProductRatingMapper productRatingMapper;
 
+    @PreAuthorize("permitAll()")
     @GetMapping("/{id}")
     public ResponseEntity<Page<ProductRatingDto>> getProductRatings(
             @PathVariable Long id,
@@ -50,5 +50,12 @@ public class ProductRatingController {
                                                                       @RequestParam(defaultValue = "10") int size) {
         Page<CustomerRatingDto> ratings = productRatingService.getCustomerRatings(page, size);
         return ResponseEntity.ok(ratings);
+    }
+
+    @GetMapping("/has-rated/{productId}")
+    @PreAuthorize("hasRole('CUSTOMER')")
+    public ResponseEntity<Boolean> hasRated(@PathVariable Long productId) {
+        boolean rated = productRatingService.hasRated(productId);
+        return ResponseEntity.ok(rated);
     }
 }

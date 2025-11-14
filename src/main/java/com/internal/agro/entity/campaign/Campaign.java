@@ -1,22 +1,21 @@
-package com.internal.agro.entity;
+package com.internal.agro.entity.campaign;
 
+import com.internal.agro.entity.Auditable;
 import com.internal.agro.entity.farmer.FarmerProfile;
 import com.internal.agro.entity.product.Product;
 import jakarta.persistence.*;
 import lombok.*;
 
 import java.time.LocalDateTime;
-import java.util.ArrayList;
 import java.util.List;
 
 @Entity
-@Table(name = "campaigns")
 @Getter
 @Setter
+@Builder
 @NoArgsConstructor
 @AllArgsConstructor
-@Builder
-public class Campaign extends Auditable {
+public class Campaign {
 
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
@@ -26,10 +25,11 @@ public class Campaign extends Auditable {
     private Double discountPercent;
     private LocalDateTime startDate;
     private LocalDateTime endDate;
-    private Boolean isActive = true;
+    private Boolean active = true;
+    @Enumerated(EnumType.STRING)
+    private CampaignType type;
 
-    @ManyToOne(fetch = FetchType.LAZY)
-    @JoinColumn(name = "farmer_id", nullable = false)
+    @ManyToOne
     private FarmerProfile farmer;
 
     @ManyToMany
@@ -38,6 +38,5 @@ public class Campaign extends Auditable {
             joinColumns = @JoinColumn(name = "campaign_id"),
             inverseJoinColumns = @JoinColumn(name = "product_id")
     )
-    private List<Product> products = new ArrayList<>();
+    private List<Product> products;
 }
-

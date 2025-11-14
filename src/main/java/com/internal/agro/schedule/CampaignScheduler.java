@@ -1,6 +1,6 @@
 package com.internal.agro.schedule;
 
-import com.internal.agro.entity.Campaign;
+import com.internal.agro.entity.campaign.Campaign;
 import com.internal.agro.entity.product.Product;
 import com.internal.agro.repository.CampaignRepository;
 import com.internal.agro.repository.ProductRepository;
@@ -29,16 +29,16 @@ public class CampaignScheduler {
         for (Campaign campaign : campaigns) {
             boolean active = !campaign.getStartDate().isAfter(now) && !campaign.getEndDate().isBefore(now);
 
-            if (active && !Boolean.TRUE.equals(campaign.getIsActive())) {
+            if (active && !Boolean.TRUE.equals(campaign.getActive())) {
                 activateCampaign(campaign);
-            } else if (!active && Boolean.TRUE.equals(campaign.getIsActive())) {
+            } else if (!active && Boolean.TRUE.equals(campaign.getActive())) {
                 deactivateCampaign(campaign);
             }
         }
     }
 
     private void activateCampaign(Campaign campaign) {
-        campaign.setIsActive(true);
+        campaign.setActive(true);
         List<Product> products = campaign.getProducts();
         products.forEach(p -> {
             double discounted = p.getPrice() * (1 - campaign.getDiscountPercent() / 100);
@@ -49,7 +49,7 @@ public class CampaignScheduler {
     }
 
     private void deactivateCampaign(Campaign campaign) {
-        campaign.setIsActive(false);
+        campaign.setActive(false);
         List<Product> products = campaign.getProducts();
         products.forEach(p -> p.setFinalPrice(p.getPrice()));
         productRepository.saveAll(products);

@@ -5,6 +5,7 @@ import com.internal.agro.response.CampaignResponse;
 import com.internal.agro.service.CampaignService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
@@ -18,6 +19,12 @@ public class CampaignController {
 
     @PostMapping
     public ResponseEntity<CampaignResponse> createCampaign(@RequestBody CreateCampaignRequest request) {
+        return ResponseEntity.ok(campaignService.createCampaign(request));
+    }
+
+    @PostMapping("/marketplace")
+    @PreAuthorize("hasRole('ADMIN')")
+    public ResponseEntity<CampaignResponse> createMarketplaceCampaign(@RequestBody CreateCampaignRequest request) {
         return ResponseEntity.ok(campaignService.createCampaign(request));
     }
 
@@ -38,9 +45,9 @@ public class CampaignController {
         return ResponseEntity.ok(campaignService.getMyCampaigns());
     }
 
-    @DeleteMapping("/{id}")
+    @PostMapping("/{id}")
     public ResponseEntity<Void> deleteCampaign(@PathVariable Long id) {
-        campaignService.deleteCampaignById(id);
+        campaignService.deactivateCampaignById(id);
         return ResponseEntity.noContent().build();
     }
 }

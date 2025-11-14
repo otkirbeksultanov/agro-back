@@ -30,16 +30,19 @@ public class CategoryController {
     private final AttributeDefinitionMapper attributeMapper;
 
     @GetMapping
+    @PreAuthorize("permitAll()")
     public ResponseEntity<List<CategoryDto>> getAllCategories() {
         return ResponseEntity.ok(categoryMapper.toDtoList(categoryService.getCategoryList()));
     }
 
     @GetMapping("/list")
+    @PreAuthorize("hasRole('FARMER')")
     public ResponseEntity<List<CategoryInfo>> getCategoryList() {
         return ResponseEntity.ok(categoryMapper.toInfo(categoryService.getCategoryList()));
     }
 
     @GetMapping("/list/with-attributes")
+    @PreAuthorize("permitAll()")
     public ResponseEntity<List<CategoryWithAttributesDTO>> getCategoryListWithAttributes() {
         List<Category> categories = categoryService.getCategoryList();
 
@@ -56,6 +59,7 @@ public class CategoryController {
     }
 
     @PostMapping("/attributes")
+    @PreAuthorize("hasRole('FARMER')")
     public ResponseEntity<List<AttributeDefinitionDTO>> getAttributesByCategoryIds(@RequestBody Map<String, List<Long>> request) {
         List<Long> ids = request.get("ids");
         if (ids == null || ids.isEmpty()) {

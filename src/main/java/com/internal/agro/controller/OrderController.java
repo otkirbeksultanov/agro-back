@@ -6,6 +6,7 @@ import com.internal.agro.response.order.OrderStatsResponse;
 import com.internal.agro.service.OrderService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
 import java.util.List;
 
@@ -16,6 +17,7 @@ public class OrderController {
 
     private final OrderService orderService;
 
+    @PreAuthorize("hasRole('CUSTOMER')")
     @PostMapping("/from-cart")
     public ResponseEntity<List<OrderResponse>> createOrderFromCart(
             @RequestBody OrderRequest orderRequest
@@ -23,21 +25,25 @@ public class OrderController {
         return ResponseEntity.ok(orderService.createOrdersFromCart(orderRequest));
     }
 
+    @PreAuthorize("hasRole('CUSTOMER')")
     @GetMapping
     public ResponseEntity<List<OrderResponse>> getMyOrders() {
         return ResponseEntity.ok(orderService.getMyOrders());
     }
 
+    @PreAuthorize("hasRole('FARMER')")
     @GetMapping("/farmers")
     public ResponseEntity<List<OrderResponse>> getFarmerOrders() {
         return ResponseEntity.ok(orderService.getFarmerOrders());
     }
 
+    @PreAuthorize("hasRole('CUSTOMER')")
     @GetMapping("/{id}")
     public ResponseEntity<OrderResponse> getOrderById(@PathVariable Long id) {
         return ResponseEntity.ok(orderService.getOrderById(id));
     }
 
+    @PreAuthorize("hasRole('FARMER')")
     @PutMapping("/{id}/status")
     public ResponseEntity<Void> updateStatus(
             @PathVariable Long id,
@@ -47,15 +53,24 @@ public class OrderController {
         return ResponseEntity.ok().build();
     }
 
+    @PreAuthorize("hasRole('FARMER')")
     @DeleteMapping("/{id}")
     public ResponseEntity<Void> deleteOrder(@PathVariable Long id) {
         orderService.deleteOrder(id);
         return ResponseEntity.noContent().build();
     }
 
+    @PreAuthorize("hasRole('CUSTOMER')")
     @GetMapping("/stats")
     public ResponseEntity<OrderStatsResponse> getOrderStats() {
         return ResponseEntity.ok(orderService.getOrderStats());
+    }
+
+    @PreAuthorize("hasRole('CUSTOMER')")
+    @GetMapping("/has-ordered/{productId}")
+    public ResponseEntity<Boolean> hasOrdered(@PathVariable Long productId) {
+        boolean result = orderService.hasOrderedProduct(productId);
+        return ResponseEntity.ok(result);
     }
 }
 

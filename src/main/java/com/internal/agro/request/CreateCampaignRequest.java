@@ -1,5 +1,6 @@
 package com.internal.agro.request;
 
+import com.internal.agro.entity.campaign.CampaignType;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Data;
@@ -18,4 +19,5 @@ public class CreateCampaignRequest {
     private LocalDateTime startDate;
     private LocalDateTime endDate;
     private List<Long> productIds;
+    private CampaignType type;
 }

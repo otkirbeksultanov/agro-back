@@ -19,4 +19,10 @@ public interface OrderRepository extends JpaRepository<Order, Long> {
     Long countByCustomerAndStatusIn(CustomerProfile customer, List<OrderStatus> statuses);
 
     List<Order> findAllByFarmer(FarmerProfile farmer);
+
+    @Query("select case when count(o) > 0 then true else false end " +
+            "from Order o join o.items i " +
+            "where o.customer.id = :customerId and i.product.id = :productId")
+    boolean existsByCustomerIdAndItemsProductId(@Param("customerId") Long customerId,
+                                                @Param("productId") Long productId);
 }

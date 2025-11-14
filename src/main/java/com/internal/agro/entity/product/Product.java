@@ -1,7 +1,8 @@
 package com.internal.agro.entity.product;
 
 import com.internal.agro.entity.Auditable;
-import com.internal.agro.entity.Campaign;
+import com.internal.agro.entity.campaign.Campaign;
+import com.internal.agro.entity.campaign.CampaignProduct;
 import com.internal.agro.entity.category.Category;
 import com.internal.agro.entity.farmer.FarmerProfile;
 import com.vladmihalcea.hibernate.type.json.JsonType;
@@ -73,8 +74,8 @@ public class Product extends Auditable {
     )
     private List<Category> categories = new ArrayList<>();
 
-    @ManyToMany(mappedBy = "products")
-    private List<Campaign> campaigns = new ArrayList<>();
+    @OneToMany(mappedBy = "product", cascade = CascadeType.ALL, orphanRemoval = true)
+    private List<CampaignProduct> campaignProducts = new ArrayList<>();
 
     @OneToMany(mappedBy = "product", cascade = CascadeType.ALL, orphanRemoval = true)
     private List<ProductImage> images = new ArrayList<>();

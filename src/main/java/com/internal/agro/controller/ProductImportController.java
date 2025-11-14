@@ -13,6 +13,7 @@ import io.swagger.v3.oas.annotations.tags.Tag;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
@@ -30,6 +31,7 @@ public class ProductImportController {
     private final ExcelImportService excelImportService;
     private final ProductMapper productMapper;
 
+    @PreAuthorize("hasRole('FARMER')")
     @PostMapping("/excel")
     @Operation(
             summary = "Импорт товаров из Excel",

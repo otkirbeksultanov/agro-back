@@ -6,7 +6,7 @@ import org.mapstruct.Mapper;
 import org.mapstruct.Mapping;
 import org.mapstruct.factory.Mappers;
 
-@Mapper(componentModel = "spring", uses = AddressMapper.class)
+@Mapper(componentModel = "spring")
 public interface CustomerProfileMapper {
 
     CustomerProfileMapper INSTANCE = Mappers.getMapper(CustomerProfileMapper.class);
