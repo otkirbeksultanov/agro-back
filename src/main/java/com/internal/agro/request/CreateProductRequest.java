@@ -52,4 +52,7 @@ public class CreateProductRequest {
     private List<CreateProductAttributeRequest> attributeRequests;
 
     private ProductStatus status = ProductStatus.DRAFT;
+
+    @NotNull(message = "Logistics information is required")
+    private ProductLogisticsRequest logistics;
 }

@@ -145,20 +145,30 @@ public class CampaignServiceImpl implements CampaignService {
         campaignProductRepository.deleteAllByCampaign(campaign);
 
         List<Product> newProducts = productRepository.findAllById(request.getProductIds());
+        newProducts.forEach(product ->
+                product.getCampaignProducts().removeIf(cp ->
+                        cp.getCampaign().getId().equals(campaign.getId()))
+        );
+
         for (Product product : newProducts) {
             CampaignProduct cp = new CampaignProduct();
             cp.setCampaign(campaign);
             cp.setProduct(product);
+
             if (campaign.getType() == CampaignType.SELLER) {
                 cp.setSellerDiscount(request.getDiscountPercent());
             } else {
                 cp.setMarketplaceDiscount(request.getDiscountPercent());
             }
+
             cp.setApproved(true);
             campaignProductRepository.save(cp);
+
+            product.getCampaignProducts().add(cp);
         }
 
         recalculateProductsFinalPrice(newProducts);
+
         return campaignMapper.toResponse(campaign);
     }
 
@@ -211,13 +221,15 @@ public class CampaignServiceImpl implements CampaignService {
         List<CampaignProduct> activeCampaignProducts = product.getCampaignProducts().stream()
                 .filter(cp -> {
                     Campaign c = cp.getCampaign();
-                    boolean activeNow = c.getActive() &&
-                            !c.getStartDate().isAfter(now) &&
-                            !c.getEndDate().isBefore(now);
+                    boolean activeNow = c.getActive()
+                            && !c.getStartDate().isAfter(now)
+                            && !c.getEndDate().isBefore(now);
+
                     if (!activeNow && c.getActive()) {
                         c.setActive(false);
                         campaignRepository.save(c);
                     }
+
                     return activeNow;
                 })
                 .toList();
@@ -229,8 +241,11 @@ public class CampaignServiceImpl implements CampaignService {
                 totalDiscount += cp.getMarketplaceDiscount();
         }
 
-        if (totalDiscount > 100) totalDiscount = 100;
-        double finalPrice = basePrice * (1 - totalDiscount / 100);
+        if (totalDiscount > 100) {
+            totalDiscount = 100;
+        }
+
+        double finalPrice = basePrice * (1 - totalDiscount / 100.0);
         product.setFinalPrice(Math.round(finalPrice * 100.0) / 100.0);
     }
 

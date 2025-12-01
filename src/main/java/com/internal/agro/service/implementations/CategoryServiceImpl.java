@@ -1,8 +1,10 @@
 package com.internal.agro.service.implementations;
 
 import com.internal.agro.dto.CategoryDto;
+import com.internal.agro.dto.CategoryTreeDto;
 import com.internal.agro.entity.category.Category;
 import com.internal.agro.entity.product.AttributeDefinition;
+import com.internal.agro.mapper.CategoryMapper;
 import com.internal.agro.repository.CategoryRepository;
 import com.internal.agro.request.CreateCategoryDto;
 import com.internal.agro.response.CategoryInfo;
@@ -20,6 +22,7 @@ public class CategoryServiceImpl implements CategoryService {
 
     private final CategoryRepository categoryRepository;
     private final MinioService minioService;
+    private final CategoryMapper categoryMapper;
 
     public List<Category> getCategoryList() {
         return categoryRepository.findAll();
@@ -50,6 +53,11 @@ public class CategoryServiceImpl implements CategoryService {
         return categories.stream()
                 .flatMap(cat -> cat.getAttributeDefinitions().stream())
                 .collect(Collectors.toSet());
+    }
+
+    public List<CategoryTreeDto> getCategoryTree() {
+        List<Category> allCategories = categoryRepository.findAll();
+        return categoryMapper.toTree(allCategories);
     }
 
 }

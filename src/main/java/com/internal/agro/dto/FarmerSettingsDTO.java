@@ -4,11 +4,18 @@ import com.internal.agro.entity.farmer.settings.NotificationChannel;
 import com.internal.agro.entity.farmer.settings.NotificationEvent;
 import com.internal.agro.entity.farmer.settings.ReportFormat;
 import com.internal.agro.entity.farmer.settings.ReportFrequency;
+import lombok.AllArgsConstructor;
+import lombok.Builder;
 import lombok.Data;
+import lombok.NoArgsConstructor;
 
+import java.util.HashSet;
 import java.util.Set;
 
 @Data
+@NoArgsConstructor
+@AllArgsConstructor
+@Builder
 public class FarmerSettingsDTO {
 
     private Long id;
@@ -18,8 +25,11 @@ public class FarmerSettingsDTO {
     private String defaultCardNumber;
     private Double minimumWithdrawalAmount;
 
-    private Set<NotificationEvent> notificationEvents;
-    private Set<NotificationChannel> notificationChannels;
+    @Builder.Default
+    private Set<NotificationEvent> notificationEvents = new HashSet<>();
+
+    @Builder.Default
+    private Set<NotificationChannel> notificationChannels = new HashSet<>();
 
     private Boolean autoJoinMarketplaceCampaigns;
     private Double maxAllowedDiscountPercent;

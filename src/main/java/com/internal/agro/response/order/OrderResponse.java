@@ -16,17 +16,6 @@ public class OrderResponse {
     private LocalDateTime createdAt;
     private LocalDateTime updatedAt;
 
-    private String shippingRecipientName;
-    private String shippingPhone;
-    private String shippingStreet;
-    private String shippingCity;
-    private String shippingState;
-    private String shippingZip;
-    private String shippingCountry;
-
-    private String contactEmail;
-    private String contactPhone;
-
     private PaymentMethod paymentMethod;
     private PaymentStatus paymentStatus;
 

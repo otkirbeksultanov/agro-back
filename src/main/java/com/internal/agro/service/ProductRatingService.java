@@ -14,4 +14,5 @@ public interface ProductRatingService {
     ProductRatingDto createRating(CreateProductRatingRequest createProductRatingRequest, List<MultipartFile> files);
     Page<CustomerRatingDto> getCustomerRatings(int page, int size);
     boolean hasRated(Long productId);
+    Integer getProductRatingsCount(Long productId);
 }

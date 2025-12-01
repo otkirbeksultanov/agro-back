@@ -47,10 +47,13 @@ public class SecurityConfig {
 
                         .requestMatchers(
                                 "/api/v1/categories",
+                                "/api/v1/categories/tree",
                                 "/api/v1/categories/list/with-attributes"
                         ).permitAll()
 
-                        .requestMatchers(HttpMethod.GET, "/api/v1/rating/*").permitAll()
+                        .requestMatchers("/api/v1/analytics/**").permitAll()
+
+                        .requestMatchers(HttpMethod.GET, "/api/v1/rating/**").permitAll()
 
                         .requestMatchers(HttpMethod.GET, "/api/v1/favorites/count/*").permitAll()
 

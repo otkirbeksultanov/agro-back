@@ -1,6 +1,9 @@
 package com.internal.agro.response;
 
+import com.internal.agro.entity.product.UnitType;
 import lombok.*;
+
+import java.util.List;
 
 @Getter
 @Setter
@@ -15,4 +18,8 @@ public class ProductListDto {
     private String mainImage;
     private String slug;
     private Double averageRating;
+    private UnitType unit;
+    private String sku;
+    private Integer stockQuantity;
+    private List<CategoryInfo> categories;
 }

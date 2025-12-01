@@ -10,4 +10,5 @@ import lombok.*;
 public class ProductAttributeDto {
     private String name;
     private String value;
+    private String unit;
 }

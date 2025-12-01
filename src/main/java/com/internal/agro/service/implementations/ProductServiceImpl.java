@@ -5,11 +5,9 @@ import com.internal.agro.entity.farmer.FarmerProfile;
 import com.internal.agro.entity.product.*;
 import com.internal.agro.exception.BusinessException;
 import com.internal.agro.factory.ProductFactory;
+import com.internal.agro.mapper.ProductLogisticsMapper;
 import com.internal.agro.mapper.ProductMapper;
-import com.internal.agro.repository.CategoryRepository;
-import com.internal.agro.repository.FarmerProfileRepository;
-import com.internal.agro.repository.ProductAttributeRepository;
-import com.internal.agro.repository.ProductRepository;
+import com.internal.agro.repository.*;
 import com.internal.agro.request.CreateProductRequest;
 import com.internal.agro.request.UpdateProductRequest;
 import com.internal.agro.response.ProductListDto;
@@ -37,6 +35,8 @@ public class ProductServiceImpl implements ProductService {
     private final CategoryRepository categoryRepository;
     private final FarmerProfileRepository farmerProfileRepository;
     private final ProductAttributeRepository productAttributeRepository;
+    private final ProductLogisticsMapper productLogisticsMapper;
+    private final ProductLogisticsRepository productLogisticsRepository;
 
     public Page<ProductResponse> getAllProducts(Pageable pageable) {
         FarmerProfile farmerProfile = securityUtils.getCurrentFarmer();
@@ -125,29 +125,28 @@ public class ProductServiceImpl implements ProductService {
         String userId = securityUtils.getCurrentUserId();
 
         FarmerProfile farmer = farmerProfileRepository.getByUserId(userId);
+
+        // Создаем продукт из запроса
         Product product = productFactory.fromRequest(request, farmer);
 
-        if (!files.isEmpty()) {
-            for (int i = 0; i < files.size(); i++) {
-                MultipartFile file = files.get(i);
-                String url = minioService.uploadFile(file, "products");
+        // Загружаем изображения
+        for (int i = 0; i < files.size(); i++) {
+            MultipartFile file = files.get(i);
+            String url = minioService.uploadFile(file, "products");
 
-                ProductImage image = ProductImage.builder()
-                        .filename(file.getOriginalFilename())
-                        .url(url)
-                        .contentType(file.getContentType())
-                        .size(file.getSize())
-                        .isPrimary(i == 0)
-                        .product(product)
-                        .build();
+            ProductImage image = ProductImage.builder()
+                    .filename(file.getOriginalFilename())
+                    .url(url)
+                    .contentType(file.getContentType())
+                    .size(file.getSize())
+                    .isPrimary(i == 0)
+                    .product(product)
+                    .build();
 
-                product.getImages().add(image);
-            }
+            product.getImages().add(image);
         }
 
-        product = productRepository.save(product);
-
-        final Product savedProduct = product;
+        final Product savedProduct = productRepository.save(product);
 
         if (request.getAttributeRequests() != null && !request.getAttributeRequests().isEmpty()) {
             List<ProductAttribute> attributes = request.getAttributeRequests().stream()
@@ -163,7 +162,22 @@ public class ProductServiceImpl implements ProductService {
             productAttributeRepository.saveAll(attributes);
         }
 
-        return productMapper.toResponse(product);
+        if (request.getLogistics() != null) {
+            ProductLogistics logistics = ProductLogisticsMapper.INSTANCE.toEntity(request.getLogistics());
+            logistics.setProduct(product);
+            productLogisticsRepository.save(logistics);
+        }
+
+        ProductResponse response = productMapper.toResponse(product);
+
+        if (request.getLogistics() != null) {
+            ProductLogistics savedLogistics = productLogisticsRepository.findByProduct(product);
+            if (savedLogistics != null) {
+                response.setLogistics(productLogisticsMapper.toResponse(savedLogistics));
+            }
+        }
+
+        return response;
     }
 
     @Override

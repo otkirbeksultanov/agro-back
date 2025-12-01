@@ -40,7 +40,6 @@ public class Product extends Auditable {
 
     @Enumerated(EnumType.STRING)
     private UnitType unit;
-    private Boolean deliveryAvailable = false;
 
     private Boolean isActive = true;
 
@@ -105,4 +104,7 @@ public class Product extends Auditable {
 
         return mainImageUrl;
     }
+
+    @OneToOne(mappedBy = "product", cascade = CascadeType.ALL, orphanRemoval = true)
+    private ProductLogistics logistics;
 }

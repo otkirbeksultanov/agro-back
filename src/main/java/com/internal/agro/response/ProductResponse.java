@@ -49,4 +49,5 @@ public class ProductResponse {
     private Long farmerId;
     private String farmerName;
 
+    private ProductLogisticsResponse logistics;
 }

@@ -15,4 +15,6 @@ public class CartItemResponse {
     private UnitType unit;
     private Integer quantity;
     private Double subtotal;
+    private Integer availableQuantity;
+    private Boolean outOfStock;
 }

@@ -2,6 +2,7 @@ package com.internal.agro.service;
 
 import com.internal.agro.dto.AttributeDefinitionDTO;
 import com.internal.agro.dto.CategoryDto;
+import com.internal.agro.dto.CategoryTreeDto;
 import com.internal.agro.entity.category.Category;
 import com.internal.agro.entity.product.AttributeDefinition;
 import com.internal.agro.request.CreateCategoryDto;
@@ -14,4 +15,5 @@ public interface CategoryService {
     List<Category> getCategoryList();
     Category addCategory(CreateCategoryDto categoryDto);
     Set<AttributeDefinition> getAttributesByCategoryIds(List<Long> categoryIds);
+    List<CategoryTreeDto> getCategoryTree();
 }

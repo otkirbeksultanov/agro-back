@@ -18,6 +18,9 @@ public interface CartMapper {
     @Mapping(source = "product.mainImage", target = "productImage")
     @Mapping(source = "product.unit", target = "unit")
     @Mapping(target = "subtotal", expression = "java(item.getSubtotal())")
+    @Mapping(target = "availableQuantity", expression = "java(item.getProduct().getStockQuantity())")
+    @Mapping(target = "outOfStock",
+            expression = "java(item.getProduct().getStockQuantity() == 0 || item.getQuantity() > item.getProduct().getStockQuantity())")
     CartItemResponse toCartItemResponse(CartItem item);
 
     List<CartItemResponse> toCartItemResponseList(List<CartItem> items);
@@ -27,4 +30,3 @@ public interface CartMapper {
     @Mapping(target = "status", expression = "java(cart.getStatus())")
     CartResponse toCartResponse(Cart cart);
 }
-

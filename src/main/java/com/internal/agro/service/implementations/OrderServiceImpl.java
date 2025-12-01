@@ -127,7 +127,6 @@ public class OrderServiceImpl implements OrderService {
 
             orderRepository.save(order);
 
-            // ---------- Начисление баланса фермеру ----------
             FarmerBalance farmerBalance = farmerBalanceRepository.findByFarmer(farmer)
                     .orElseGet(() -> {
                         FarmerBalance b = new FarmerBalance();

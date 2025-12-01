@@ -17,12 +17,27 @@ public class Address {
     private Long id;
 
     @Column(nullable = false)
+    private String city;
+
+    private String district;
+
+    @Column(nullable = false)
     private String street;
 
-    private String notes;
+    @Column(nullable = false)
+    private String house;
+
+    private String apartment;
+    private String entrance;
+    private String floor;
+
+    @Column(nullable = false)
+    private String fullAddress;
 
     private String longitude;
     private String latitude;
+
+    private String notes;
 
     private boolean isDefault = false;
 

@@ -81,9 +81,28 @@ public class CartServiceImpl implements CartService {
     public CartResponse getMyCart() {
         CustomerProfile customer = securityUtils.getCurrentCustomer();
 
-        return cartRepository.findByCustomerAndStatus(customer, CartStatus.ACTIVE)
-                .map(cartMapper::toCartResponse)
+        Cart cart = cartRepository.findByCustomerAndStatus(customer, CartStatus.ACTIVE)
                 .orElse(null);
+
+        if (cart == null) return null;
+
+        boolean hasOutOfStock = false;
+
+        for (CartItem item : cart.getItems()) {
+            int available = item.getProduct().getStockQuantity();
+            if (available == 0) {
+                item.setQuantity(0);
+                hasOutOfStock = true;
+            } else if (item.getQuantity() > available) {
+                hasOutOfStock = true;
+                item.setQuantity(available);
+            }
+        }
+
+        CartResponse response = cartMapper.toCartResponse(cart);
+        response.setHasOutOfStock(hasOutOfStock);
+
+        return response;
     }
 
     @Override

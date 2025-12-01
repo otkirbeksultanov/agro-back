@@ -24,6 +24,7 @@ public interface ProductMapper {
     @Mapping(target = "farmerName", source = "farmer.farmName")
     @Mapping(target = "createdAt", source = "createdAt")
     @Mapping(target = "updatedAt", source = "updatedAt")
+    @Mapping(target = "logistics", source = "logistics")
     ProductResponse toResponse(Product product);
 
     @Mapping(target = "status", source = "status")
@@ -63,6 +64,10 @@ public interface ProductMapper {
                 .mainImage(mainImageUrl)
                 .finalPrice(product.getFinalPrice() != null ? product.getFinalPrice() : product.getPrice())
                 .slug(product.getSlug())
+                .sku(product.getSku())
+                .categories(toCategoryInfoList(product.getCategories()))
+                .stockQuantity(product.getStockQuantity())
+                .unit(product.getUnit())
                 .averageRating(product.getAverageRating())
                 .build();
     }
@@ -86,7 +91,8 @@ public interface ProductMapper {
         return attributes.stream()
                 .map(attr -> new ProductAttributeDto(
                         attr.getAttributeDefinition() != null ? attr.getAttributeDefinition().getName() : null,
-                        attr.getValue()
+                        attr.getValue(),
+                        attr.getAttributeDefinition() != null ? attr.getAttributeDefinition().getUnit() : null
                 ))
                 .toList();
     }

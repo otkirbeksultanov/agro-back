@@ -9,8 +9,8 @@ import java.util.List;
 
 @Mapper(componentModel = "spring")
 public interface AddressMapper {
-    AddressDto toDto(Address entity);
 
+    AddressDto toDto(Address entity);
     List<AddressDto> toDto(List<Address> entities);
 
     @Mapping(target = "customerProfile", ignore = true)

@@ -56,7 +56,6 @@ public class ProductExportServiceImpl implements ProductExportService {
                 row.createCell(6).setCellValue(safeInt(product.getStockQuantity()));
                 row.createCell(7).setCellValue(safeInt(product.getMinOrderQuantity()));
                 row.createCell(8).setCellValue(product.getUnit() != null ? product.getUnit().name() : "");
-                row.createCell(9).setCellValue(Boolean.TRUE.equals(product.getDeliveryAvailable()) ? "Да" : "Нет");
                 row.createCell(10).setCellValue(Boolean.TRUE.equals(product.getIsActive()) ? "Да" : "Нет");
                 row.createCell(11).setCellValue(product.getStatus() != null ? product.getStatus().name() : "");
                 row.createCell(12).setCellValue(safeInt(product.getViewsCount()));

@@ -34,6 +34,13 @@ public class ProductRatingController {
         return ResponseEntity.ok(ratings);
     }
 
+    @PreAuthorize("permitAll()")
+    @GetMapping("/{id}/count")
+    public ResponseEntity<Integer> getProductRatingsCount(@PathVariable Long id) {
+        int count = productRatingService.getProductRatingsCount(id);
+        return ResponseEntity.ok(count);
+    }
+
     @PostMapping(consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
     @PreAuthorize("hasRole('CUSTOMER')")
     public ResponseEntity<ProductRatingDto> createProductRating(

@@ -55,7 +55,6 @@ public class ProductFactory {
                 .stockQuantity(request.getStockQuantity())
                 .minOrderQuantity(request.getMinOrderQuantity() != null ? request.getMinOrderQuantity() : 1)
                 .unit(request.getUnit())
-                .deliveryAvailable(request.getDeliveryAvailable() != null ? request.getDeliveryAvailable() : false)
                 .farmer(farmer)
                 .isActive(true)
                 .sku(request.getSku())

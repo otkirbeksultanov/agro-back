@@ -21,4 +21,6 @@ public interface ProductRatingRepository extends JpaRepository<ProductRating, Lo
     Page<ProductRating> findByProduct_Id(Long productId, Pageable pageable);
 
     Page<ProductRating> getProductRatingByCustomer(CustomerProfile customer, Pageable pageable);
+
+    Integer countByProduct(Product product);
 }

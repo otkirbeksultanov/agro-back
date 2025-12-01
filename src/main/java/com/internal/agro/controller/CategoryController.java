@@ -2,6 +2,7 @@ package com.internal.agro.controller;
 
 import com.internal.agro.dto.AttributeDefinitionDTO;
 import com.internal.agro.dto.CategoryDto;
+import com.internal.agro.dto.CategoryTreeDto;
 import com.internal.agro.dto.CategoryWithAttributesDTO;
 import com.internal.agro.entity.category.Category;
 import com.internal.agro.entity.product.AttributeDefinition;
@@ -77,5 +78,12 @@ public class CategoryController {
     public ResponseEntity<CategoryInfo> addCategory(@ModelAttribute CreateCategoryDto categoryDto) {
         Category saved = categoryService.addCategory(categoryDto);
         return ResponseEntity.ok(categoryMapper.toInfo(saved));
+    }
+
+    @GetMapping("/tree")
+    @PreAuthorize("permitAll()")
+    public ResponseEntity<List<CategoryTreeDto>> getCategoryTree() {
+        List<CategoryTreeDto> tree = categoryService.getCategoryTree();
+        return ResponseEntity.ok(tree);
     }
 }

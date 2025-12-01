@@ -42,6 +42,12 @@ public class ProductRatingServiceImpl implements ProductRatingService {
         return ratingsPage.map(productRatingMapper::toDto);
     }
 
+    public Integer getProductRatingsCount(Long productId) {
+        Product product = productRepository.findById(productId)
+                .orElseThrow(() -> new RuntimeException("Продукт не найден"));
+        return productRatingRepository.countByProduct(product);
+    }
+
     @Transactional
     public ProductRatingDto createRating(CreateProductRatingRequest request, List<MultipartFile> files) {
 
