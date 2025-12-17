@@ -1,103 +1,96 @@
 package com.internal.agro.service.implementations;
 
-import com.internal.agro.dto.FarmerSettingsDTO;
-import com.internal.agro.entity.farmer.FarmerProfile;
-import com.internal.agro.entity.farmer.FarmerSettings;
-import com.internal.agro.entity.farmer.settings.NotificationChannel;
-import com.internal.agro.entity.farmer.settings.NotificationEvent;
-import com.internal.agro.entity.farmer.settings.ReportFormat;
-import com.internal.agro.entity.farmer.settings.ReportFrequency;
+import com.internal.agro.entity.farmer.*;
 import com.internal.agro.mapper.FarmerSettingsMapper;
-import com.internal.agro.repository.FarmerSettingsRepository;
+import com.internal.agro.repository.*;
+import com.internal.agro.request.farmer.FarmerDeliveryOptionsRequest;
+import com.internal.agro.request.farmer.FarmerFinanceSettingsRequest;
+import com.internal.agro.request.farmer.FarmerNotificationSettingsRequest;
 import com.internal.agro.service.FarmerSettingsService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
-
-import java.time.LocalDateTime;
-import java.util.Optional;
+import org.springframework.transaction.annotation.Transactional;
 
 @Service
 @RequiredArgsConstructor
 public class FarmerSettingsServiceImpl implements FarmerSettingsService {
 
-    private final FarmerSettingsRepository settingsRepository;
-    private final FarmerSettingsMapper farmerSettingsMapper;
+    private final FarmerProfileRepository farmerRepo;
+    private final FarmerDeliveryOptionsRepository deliveryRepo;
+    private final FarmerNotificationSettingsRepository notificationRepo;
+    private final FarmerFinanceSettingsRepository financeRepo;
+
+    private final FarmerSettingsMapper mapper;
 
     @Override
-    public FarmerSettings getSettings(FarmerProfile farmer) {
-        return settingsRepository.findByFarmer(farmer)
-                .orElseGet(() -> settingsRepository.save(FarmerSettings.builder()
-                        .farmer(farmer)
-                        .build()));
-    }
+    @Transactional
+    public FarmerDeliveryOptions updateDeliveryOptions(Long farmerId, FarmerDeliveryOptionsRequest req) {
 
-    public boolean isAutoTransferToCard(FarmerProfile farmer) {
-        return Optional.ofNullable(getSettings(farmer).getAutoTransferToCard()).orElse(true);
-    }
+        FarmerProfile farmer = farmerRepo.findById(farmerId)
+                .orElseThrow(() -> new RuntimeException("Farmer not found"));
 
-    public boolean isKeepOnMarketplaceBalance(FarmerProfile farmer) {
-        return Optional.ofNullable(getSettings(farmer).getKeepOnMarketplaceBalance()).orElse(false);
-    }
+        FarmerDeliveryOptions options = deliveryRepo.findByFarmer(farmer)
+                .orElse(FarmerDeliveryOptions.builder().farmer(farmer).build());
 
-    public String getDefaultCardNumber(FarmerProfile farmer) {
-        return getSettings(farmer).getDefaultCardNumber();
-    }
+        mapper.updateDeliveryFromRequest(req, options);
 
-    public double getMinimumWithdrawalAmount(FarmerProfile farmer) {
-        return Optional.ofNullable(getSettings(farmer).getMinimumWithdrawalAmount()).orElse(0.0);
-    }
-
-    public boolean isNotificationEventEnabled(FarmerProfile farmer, NotificationEvent event) {
-        return getSettings(farmer).getNotificationEvents().contains(event);
-    }
-
-    public boolean isNotificationChannelEnabled(FarmerProfile farmer, NotificationChannel channel) {
-        return getSettings(farmer).getNotificationChannels().contains(channel);
-    }
-
-    public boolean isNotificationEnabled(FarmerProfile farmer, NotificationEvent event, NotificationChannel channel) {
-        return isNotificationEventEnabled(farmer, event) && isNotificationChannelEnabled(farmer, channel);
-    }
-
-    public boolean isAutoJoinMarketplaceCampaigns(FarmerProfile farmer) {
-        return Optional.ofNullable(getSettings(farmer).getAutoJoinMarketplaceCampaigns()).orElse(false);
-    }
-
-    public double getMaxAllowedDiscountPercent(FarmerProfile farmer) {
-        return Optional.ofNullable(getSettings(farmer).getMaxAllowedDiscountPercent()).orElse(50.0);
-    }
-
-    public ReportFormat getReportFormat(FarmerProfile farmer) {
-        return Optional.ofNullable(getSettings(farmer).getReportFormat()).orElse(ReportFormat.PDF);
-    }
-
-    public ReportFrequency getReportFrequency(FarmerProfile farmer) {
-        return Optional.ofNullable(getSettings(farmer).getReportFrequency()).orElse(ReportFrequency.WEEKLY);
-    }
-
-    public boolean includeSalesData(FarmerProfile farmer) {
-        return Optional.ofNullable(getSettings(farmer).getIncludeSalesData()).orElse(true);
-    }
-
-    public boolean includeReturnsData(FarmerProfile farmer) {
-        return Optional.ofNullable(getSettings(farmer).getIncludeReturnsData()).orElse(true);
-    }
-
-    public boolean includeCommissionData(FarmerProfile farmer) {
-        return Optional.ofNullable(getSettings(farmer).getIncludeCommissionData()).orElse(true);
-    }
-
-    public boolean includeBalanceData(FarmerProfile farmer) {
-        return Optional.ofNullable(getSettings(farmer).getIncludeBalanceData()).orElse(true);
+        return deliveryRepo.save(options);
     }
 
     @Override
-    public FarmerSettingsDTO updateSettings(FarmerProfile farmer, FarmerSettingsDTO dto) {
-        FarmerSettings existing = getSettings(farmer);
-        farmerSettingsMapper.updateFromDto(dto, existing);
-        existing.setUpdatedAt(LocalDateTime.now());
-        settingsRepository.save(existing);
+    public FarmerDeliveryOptions getDeliveryOptions(Long farmerId) {
+        FarmerProfile farmer = farmerRepo.findById(farmerId)
+                .orElseThrow(() -> new RuntimeException("Farmer not found"));
 
-        return farmerSettingsMapper.toDto(existing);
+        return deliveryRepo.findByFarmer(farmer)
+                .orElse(FarmerDeliveryOptions.builder().farmer(farmer).build());
+    }
+
+    @Override
+    @Transactional
+    public FarmerNotificationSettings updateNotificationSettings(Long farmerId, FarmerNotificationSettingsRequest req) {
+
+        FarmerProfile farmer = farmerRepo.findById(farmerId)
+                .orElseThrow(() -> new RuntimeException("Farmer not found"));
+
+        FarmerNotificationSettings settings = notificationRepo.findByFarmer(farmer)
+                .orElse(FarmerNotificationSettings.builder().farmer(farmer).build());
+
+        mapper.updateNotificationFromRequest(req, settings);
+
+        return notificationRepo.save(settings);
+    }
+
+    @Override
+    public FarmerNotificationSettings getNotificationSettings(Long farmerId) {
+        FarmerProfile farmer = farmerRepo.findById(farmerId)
+                .orElseThrow(() -> new RuntimeException("Farmer not found"));
+
+        return notificationRepo.findByFarmer(farmer)
+                .orElse(FarmerNotificationSettings.builder().farmer(farmer).build());
+    }
+
+    @Override
+    @Transactional
+    public FarmerFinanceSettings updateFinanceSettings(Long farmerId, FarmerFinanceSettingsRequest req) {
+
+        FarmerProfile farmer = farmerRepo.findById(farmerId)
+                .orElseThrow(() -> new RuntimeException("Farmer not found"));
+
+        FarmerFinanceSettings settings = financeRepo.findByFarmer(farmer)
+                .orElse(FarmerFinanceSettings.builder().farmer(farmer).build());
+
+        mapper.updateFinanceFromRequest(req, settings);
+
+        return financeRepo.save(settings);
+    }
+
+    @Override
+    public FarmerFinanceSettings getFinanceSettings(Long farmerId) {
+        FarmerProfile farmer = farmerRepo.findById(farmerId)
+                .orElseThrow(() -> new RuntimeException("Farmer not found"));
+
+        return financeRepo.findByFarmer(farmer)
+                .orElse(FarmerFinanceSettings.builder().farmer(farmer).build());
     }
 }

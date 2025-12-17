@@ -11,12 +11,12 @@ import lombok.*;
 import org.hibernate.annotations.Type;
 import java.util.ArrayList;
 import java.util.List;
-
 @Entity
 @Table(name = "products", uniqueConstraints = {
         @UniqueConstraint(columnNames = {"sku"}),
         @UniqueConstraint(columnNames = {"barcode"})
-})@Getter
+})
+@Getter
 @Setter
 @NoArgsConstructor
 @AllArgsConstructor
@@ -29,24 +29,30 @@ public class Product extends Auditable {
 
     private String title;
     private String shortDescription;
+
     @Column(length = 5000)
     private String description;
 
     private Double price;
-    @Column(name = "final_price")
     private Double finalPrice;
     private Integer stockQuantity;
+
+    @Builder.Default
     private Integer minOrderQuantity = 1;
 
     @Enumerated(EnumType.STRING)
     private UnitType unit;
 
+    @Builder.Default
     private Boolean isActive = true;
 
     @Enumerated(EnumType.STRING)
     private ProductStatus status = ProductStatus.DRAFT;
 
+    @Builder.Default
     private Integer viewsCount = 0;
+
+    @Builder.Default
     private Integer ordersCount = 0;
 
     private String slug;
@@ -104,7 +110,4 @@ public class Product extends Auditable {
 
         return mainImageUrl;
     }
-
-    @OneToOne(mappedBy = "product", cascade = CascadeType.ALL, orphanRemoval = true)
-    private ProductLogistics logistics;
 }

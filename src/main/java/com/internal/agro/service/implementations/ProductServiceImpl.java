@@ -1,5 +1,6 @@
 package com.internal.agro.service.implementations;
 
+import com.internal.agro.dto.CategoryProductsDto;
 import com.internal.agro.entity.category.Category;
 import com.internal.agro.entity.farmer.FarmerProfile;
 import com.internal.agro.entity.product.*;
@@ -277,5 +278,25 @@ public class ProductServiceImpl implements ProductService {
             product.setStatus(ProductStatus.PUBLISHED);
             productRepository.save(product);
         }
+    }
+
+    public List<CategoryProductsDto> getTopCategoriesWithProducts() {
+
+        List<Long> topCategoryIds = productRepository.findTopCategoryIds(PageRequest.of(0, 5));
+
+        List<Category> categories = categoryRepository.findAllById(topCategoryIds);
+
+        return categories.stream()
+                .map(cat -> {
+                    List<Product> products =
+                            productRepository.findTopProductsByCategory(cat.getId(), PageRequest.of(0, 8));
+
+                    return CategoryProductsDto.builder()
+                            .categoryId(cat.getId())
+                            .categoryName(cat.getName())
+                            .products(productMapper.toProductListDtoList(products))
+                            .build();
+                })
+                .toList();
     }
 }

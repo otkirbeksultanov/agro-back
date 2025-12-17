@@ -3,6 +3,7 @@ package com.internal.agro.controller;
 import com.internal.agro.request.order.OrderRequest;
 import com.internal.agro.response.order.OrderResponse;
 import com.internal.agro.response.order.OrderStatsResponse;
+import com.internal.agro.response.order.SubOrderResponse;
 import com.internal.agro.service.OrderService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
@@ -19,10 +20,10 @@ public class OrderController {
 
     @PreAuthorize("hasRole('CUSTOMER')")
     @PostMapping("/from-cart")
-    public ResponseEntity<List<OrderResponse>> createOrderFromCart(
+    public ResponseEntity<OrderResponse> createOrderFromCart(
             @RequestBody OrderRequest orderRequest
     ) {
-        return ResponseEntity.ok(orderService.createOrdersFromCart(orderRequest));
+        return ResponseEntity.ok(orderService.createOrderWithSubOrders(orderRequest));
     }
 
     @PreAuthorize("hasRole('CUSTOMER')")
@@ -33,7 +34,7 @@ public class OrderController {
 
     @PreAuthorize("hasRole('FARMER')")
     @GetMapping("/farmers")
-    public ResponseEntity<List<OrderResponse>> getFarmerOrders() {
+    public ResponseEntity<List<SubOrderResponse>> getFarmerOrders() {
         return ResponseEntity.ok(orderService.getFarmerOrders());
     }
 

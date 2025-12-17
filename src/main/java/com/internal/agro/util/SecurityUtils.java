@@ -40,6 +40,26 @@ public class SecurityUtils {
         throw new IllegalStateException("Unsupported principal type: " + principal.getClass());
     }
 
+    public String getCurrentUsername() {
+        Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
+
+        if (authentication == null || !authentication.isAuthenticated()) {
+            throw new AccessDeniedException("Unauthorized");
+        }
+
+        Object principal = authentication.getPrincipal();
+
+        if (principal instanceof Jwt jwt) {
+            return jwt.getClaimAsString("preferred_username");
+        }
+
+        if (principal instanceof OAuth2AuthenticatedPrincipal p) {
+            return p.getAttribute("preferred_username");
+        }
+
+        throw new IllegalStateException("Unsupported principal type: " + principal.getClass());
+    }
+
     public FarmerProfile getCurrentFarmer() {
         String userId = getCurrentUserId();
         return farmerProfileRepository.findByUserId(userId)

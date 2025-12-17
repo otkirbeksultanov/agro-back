@@ -12,13 +12,17 @@ import com.internal.agro.entity.farmer.FarmerProfile;
 import com.internal.agro.entity.order.*;
 import com.internal.agro.entity.product.Product;
 import com.internal.agro.entity.product.ProductStatus;
+import com.internal.agro.exception.BusinessException;
 import com.internal.agro.listener.OrderEventListener;
 import com.internal.agro.mapper.OrderMapper;
+import com.internal.agro.mapper.SubOrderMapper;
 import com.internal.agro.repository.*;
 import com.internal.agro.request.order.OrderRequest;
 import com.internal.agro.response.order.OrderResponse;
 import com.internal.agro.response.order.OrderStatsResponse;
+import com.internal.agro.response.order.SubOrderResponse;
 import com.internal.agro.service.OrderService;
+import com.internal.agro.util.FarmerSettingsFacade;
 import com.internal.agro.util.SecurityUtils;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
@@ -45,124 +49,189 @@ public class OrderServiceImpl implements OrderService {
     private final List<OrderEventListener> orderEventListeners;
     private final MarketplaceBalanceRepository marketplaceBalanceRepository;
     private final TransactionLogRepository transactionLogRepository;
+    private final SubOrderRepository subOrderRepository;
+    private final SubOrderMapper subOrderMapper;
 
     @Override
     @Transactional
-    public List<OrderResponse> createOrdersFromCart(OrderRequest request) {
+    public OrderResponse createOrderWithSubOrders(OrderRequest request) {
         CustomerProfile customer = securityUtils.getCurrentCustomer();
 
         Cart cart = cartRepository.findByCustomerAndStatus(customer, CartStatus.ACTIVE)
-                .orElseThrow(() -> new RuntimeException("Active cart not found"));
+                .orElseThrow(() -> new BusinessException("Active cart not found"));
 
         if (cart.getItems().isEmpty()) {
-            throw new RuntimeException("Cannot create order from empty cart");
+            throw new BusinessException("Cannot create order from empty cart");
         }
 
         Address address = addressRepository.findById(request.getAddressId())
                 .filter(a -> a.getCustomerProfile().equals(customer))
-                .orElseThrow(() -> new RuntimeException("Invalid address"));
+                .orElseThrow(() -> new BusinessException("Invalid address"));
+
+        Order order = Order.builder()
+                .customer(customer)
+                .shippingAddress(address)
+                .paymentMethod(request.getPaymentMethod())
+                .status(OrderStatus.CREATED)
+                .paymentStatus(PaymentStatus.PENDING)
+                .comment(request.getComment())
+                .build();
+        orderRepository.save(order);
 
         Map<FarmerProfile, List<CartItem>> itemsByFarmer = cart.getItems().stream()
                 .collect(Collectors.groupingBy(item -> item.getProduct().getFarmer()));
 
-        List<OrderResponse> orderResponses = new ArrayList<>();
-
-        MarketplaceBalance marketplaceBalance = marketplaceBalanceRepository.findById(1L)
-                .orElseGet(() -> MarketplaceBalance.builder().balance(0.0).build());
-
-        double commissionRate = 0.1;
+        double orderTotal = 0.0;
+        List<SubOrder> subOrders = new ArrayList<>();
 
         for (Map.Entry<FarmerProfile, List<CartItem>> entry : itemsByFarmer.entrySet()) {
             FarmerProfile farmer = entry.getKey();
             List<CartItem> farmerItems = entry.getValue();
 
-            Order order = new Order();
-            order.setCustomer(customer);
-            order.setFarmer(farmer);
-            order.setShippingAddress(address);
-            order.setPaymentMethod(request.getPaymentMethod());
-            order.setStatus(OrderStatus.CREATED);
-            order.setPaymentStatus(PaymentStatus.PAID);
-            order.setComment(request.getComment());
+            SubOrder subOrder = SubOrder.builder()
+                    .order(order)
+                    .farmer(farmer)
+                    .status(OrderStatus.CREATED)
+                    .deliveryType(null)
+                    .build();
 
-            double totalAmount = farmerItems.stream()
-                    .mapToDouble(CartItem::getSubtotal)
-                    .sum();
-            order.setTotalAmount(totalAmount);
+            if (subOrder.getItems() == null) {
+                subOrder.setItems(new ArrayList<>());
+            }
+
+            double subTotal = 0.0;
 
             for (CartItem cartItem : farmerItems) {
                 Product product = cartItem.getProduct();
-                int newStock = product.getStockQuantity() - cartItem.getQuantity();
-
-                if (newStock < 0) {
-                    throw new RuntimeException("Not enough stock for product: " + product.getTitle());
+                int remainingStock = product.getStockQuantity() - cartItem.getQuantity();
+                if (remainingStock < 0) {
+                    throw new BusinessException("Not enough stock for product: " + product.getTitle());
                 }
 
-                product.setStockQuantity(newStock);
+                product.setStockQuantity(remainingStock);
                 product.setOrdersCount(product.getOrdersCount() + 1);
-
-                if (newStock == 0) {
+                if (remainingStock == 0) {
                     product.setStatus(ProductStatus.ARCHIVED);
                 }
 
-                OrderItem item = OrderItem.builder()
-                        .order(order)
+                OrderItem orderItem = OrderItem.builder()
+                        .subOrder(subOrder)
                         .product(product)
-                        .farmer(farmer)
                         .quantity(cartItem.getQuantity())
                         .priceAtOrder(cartItem.getPriceAtAddition())
                         .subtotal(cartItem.getSubtotal())
                         .build();
 
-                order.getItems().add(item);
+                subOrder.getItems().add(orderItem);
+                subTotal += cartItem.getSubtotal();
             }
 
-            OrderHistory history = OrderHistory.builder()
-                    .order(order)
-                    .status(OrderStatus.CREATED)
-                    .comment(order.getComment())
-                    .build();
+            subOrder.setTotalAmount(subTotal);
+            subOrderRepository.save(subOrder);
 
-            order.getHistory().add(history);
-
-            orderRepository.save(order);
-
-            FarmerBalance farmerBalance = farmerBalanceRepository.findByFarmer(farmer)
-                    .orElseGet(() -> {
-                        FarmerBalance b = new FarmerBalance();
-                        b.setFarmer(farmer);
-                        b.setBalance(0.0);
-                        return farmerBalanceRepository.save(b);
-                    });
-
-            double commission = totalAmount * commissionRate;
-            double totalForFarmer = totalAmount - commission;
-
-            farmerBalance.setBalance(farmerBalance.getBalance() + totalForFarmer);
-            farmerBalanceRepository.save(farmerBalance);
-
-            marketplaceBalance.setBalance(marketplaceBalance.getBalance() + commission);
-            marketplaceBalanceRepository.save(marketplaceBalance);
-
-            TransactionLog log = TransactionLog.builder()
-                    .farmer(farmer)
-                    .amount(totalForFarmer)
-                    .commission(commission)
-                    .type("SALE")
-                    .orderId(order.getId())
-                    .build();
-            transactionLogRepository.save(log);
-
-            orderEventListeners.forEach(listener -> listener.onOrderCreated(order));
-            orderResponses.add(orderMapper.toResponse(order));
+            orderTotal += subTotal;
+            subOrders.add(subOrder);
         }
+
+        order.setTotalAmount(orderTotal);
+        orderRepository.save(order);
+
+        orderEventListeners.forEach(listener -> listener.onOrderCreated(order));
 
         cart.setStatus(CartStatus.ORDERED);
         cartRepository.save(cart);
 
-        return orderResponses;
+        OrderResponse response = orderMapper.toResponse(order);
+        response.setSubOrders(
+                subOrders.stream()
+                        .map(orderMapper::toSubOrderResponse)
+                        .collect(Collectors.toList())
+        );
+
+        return response;
     }
 
+    private FarmerBalance getOrCreateBalance(FarmerProfile farmer) {
+        return farmerBalanceRepository.findByFarmer(farmer)
+                .orElseGet(() -> {
+                    FarmerBalance fb = FarmerBalance.builder()
+                            .farmer(farmer)
+                            .balance(0.0)
+                            .build();
+                    return farmerBalanceRepository.save(fb);
+                });
+    }
+
+    private double processCommission(double orderAmount) {
+        double rate = 0.1;
+        double commission = orderAmount * rate;
+
+        MarketplaceBalance mp = marketplaceBalanceRepository.findById(1L)
+                .orElseThrow();
+        mp.setBalance(mp.getBalance() + commission);
+        marketplaceBalanceRepository.save(mp);
+
+        return commission;
+    }
+
+    private void depositToFarmer(FarmerProfile farmer, double amount) {
+        FarmerBalance fb = getOrCreateBalance(farmer);
+        fb.setBalance(fb.getBalance() + amount);
+        farmerBalanceRepository.save(fb);
+    }
+
+    private void autoTransfer(FarmerProfile farmer, double amount, String card) {
+        System.out.println("Auto-transfer " + amount + " to card " + card);
+    }
+
+    @Transactional
+    public void completeOrder(Long orderId) {
+
+//        Order order = orderRepository.findById(orderId)
+//                .orElseThrow(() -> new RuntimeException("Order not found"));
+//
+//        if (order.getPaymentStatus() != PaymentStatus.PAID)
+//            throw new RuntimeException("Order not paid");
+//
+//        if (order.getStatus() != OrderStatus.DELIVERED)
+//            throw new RuntimeException("Order must be delivered before completion");
+//
+//        FarmerProfile farmer = order.getFarmer();
+//        long farmerId = farmer.getId();
+//
+//        double commission = processCommission(order.getTotalAmount());
+//        double totalForFarmer = order.getTotalAmount() - commission;
+//
+//        boolean auto = farmerSettingsFacade.autoTransfer(farmerId);
+//        boolean keep = farmerSettingsFacade.keepBalance(farmerId);
+//
+//        if (auto) {
+//            String card = farmerSettingsFacade.getDefaultCard(farmerId);
+//            autoTransfer(farmer, totalForFarmer, card);
+//
+//            transactionLogRepository.save(TransactionLog.builder()
+//                    .farmer(farmer)
+//                    .amount(totalForFarmer)
+//                    .commission(commission)
+//                    .type("AUTO_TRANSFER")
+//                    .orderId(orderId)
+//                    .build());
+//
+//        } else {
+//            depositToFarmer(farmer, totalForFarmer);
+//
+//            transactionLogRepository.save(TransactionLog.builder()
+//                    .farmer(farmer)
+//                    .amount(totalForFarmer)
+//                    .commission(commission)
+//                    .type("BALANCE_DEPOSIT")
+//                    .orderId(orderId)
+//                    .build());
+//        }
+//
+//        order.setStatus(OrderStatus.COMPLETED);
+//        orderRepository.save(order);
+    }
 
     @Override
     @Transactional(readOnly = true)
@@ -173,10 +242,12 @@ public class OrderServiceImpl implements OrderService {
 
     @Override
     @Transactional(readOnly = true)
-    public List<OrderResponse> getFarmerOrders() {
+    public List<SubOrderResponse> getFarmerOrders() {
         FarmerProfile farmerProfile = securityUtils.getCurrentFarmer();
-        List<Order> orders = orderRepository.findAllByFarmer(farmerProfile);
-        return orderMapper.toResponseList(orders);
+
+        List<SubOrder> subOrders = subOrderRepository.findAllByFarmer(farmerProfile);
+
+        return subOrderMapper.toResponseList(subOrders);
     }
 
     @Override

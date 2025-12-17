@@ -1,32 +1,61 @@
 package com.internal.agro.controller;
 
-import com.internal.agro.dto.FarmerSettingsDTO;
-import com.internal.agro.entity.farmer.FarmerProfile;
-import com.internal.agro.entity.farmer.FarmerSettings;
+import com.internal.agro.entity.farmer.*;
 import com.internal.agro.mapper.FarmerSettingsMapper;
+import com.internal.agro.request.farmer.FarmerDeliveryOptionsRequest;
+import com.internal.agro.request.farmer.FarmerFinanceSettingsRequest;
+import com.internal.agro.request.farmer.FarmerNotificationSettingsRequest;
+import com.internal.agro.response.farmer.FarmerDeliveryOptionsResponse;
+import com.internal.agro.response.farmer.FarmerFinanceSettingsResponse;
+import com.internal.agro.response.farmer.FarmerNotificationSettingsResponse;
 import com.internal.agro.service.FarmerSettingsService;
 import com.internal.agro.util.SecurityUtils;
 import lombok.RequiredArgsConstructor;
 import org.springframework.web.bind.annotation.*;
 
 @RestController
+@RequestMapping("/api/farmer/settings")
 @RequiredArgsConstructor
-@RequestMapping("/api/v1/farmer/settings")
 public class FarmerSettingsController {
 
-    private final FarmerSettingsService farmerSettingsService;
+    private final FarmerSettingsService service;
+    private final FarmerSettingsMapper mapper;
     private final SecurityUtils securityUtils;
-    private final FarmerSettingsMapper farmerSettingsMapper;
 
-    @GetMapping
-    public FarmerSettingsDTO getMySettings() {
-        FarmerProfile farmer = securityUtils.getCurrentFarmer();
-        return farmerSettingsMapper.toDto(farmerSettingsService.getSettings(farmer));
+    @PutMapping("/delivery")
+    public FarmerDeliveryOptionsResponse updateDelivery(@RequestBody FarmerDeliveryOptionsRequest req) {
+        Long farmerId = getCurrentFarmerId();
+        return mapper.toDeliveryResponse(service.updateDeliveryOptions(farmerId, req));
     }
 
-    @PutMapping
-    public FarmerSettingsDTO updateSettings(@RequestBody  FarmerSettingsDTO farmerSettingsDTO) {
-        FarmerProfile farmerProfile = securityUtils.getCurrentFarmer();
-        return farmerSettingsService.updateSettings(farmerProfile, farmerSettingsDTO);
+    @GetMapping("/delivery")
+    public FarmerDeliveryOptionsResponse getDelivery() {
+        return mapper.toDeliveryResponse(service.getDeliveryOptions(getCurrentFarmerId()));
+    }
+
+    @PutMapping("/notifications")
+    public FarmerNotificationSettingsResponse updateNotifications(@RequestBody FarmerNotificationSettingsRequest req) {
+        Long farmerId = getCurrentFarmerId();
+        return mapper.toNotificationResponse(service.updateNotificationSettings(farmerId, req));
+    }
+
+    @GetMapping("/notifications")
+    public FarmerNotificationSettingsResponse getNotifications() {
+        return mapper.toNotificationResponse(service.getNotificationSettings(getCurrentFarmerId()));
+    }
+
+    @PutMapping("/finance")
+    public FarmerFinanceSettingsResponse updateFinance(@RequestBody FarmerFinanceSettingsRequest req) {
+        Long farmerId = getCurrentFarmerId();
+        return mapper.toFinanceResponse(service.updateFinanceSettings(farmerId, req));
+    }
+
+    @GetMapping("/finance")
+    public FarmerFinanceSettingsResponse getFinance() {
+        return mapper.toFinanceResponse(service.getFinanceSettings(getCurrentFarmerId()));
+    }
+
+    private Long getCurrentFarmerId() {
+        return securityUtils.getCurrentFarmer().getId();
     }
 }

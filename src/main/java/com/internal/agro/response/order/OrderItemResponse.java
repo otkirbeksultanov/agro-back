@@ -1,16 +1,18 @@
 package com.internal.agro.response.order;
 
+import lombok.Builder;
 import lombok.Data;
 
 @Data
+@Builder
 public class OrderItemResponse {
     private Long id;
     private Long productId;
     private String productTitle;
+    private String productImage;
     private Long farmerId;
     private String farmerName;
     private Integer quantity;
     private Double priceAtOrder;
     private Double subtotal;
 }
-

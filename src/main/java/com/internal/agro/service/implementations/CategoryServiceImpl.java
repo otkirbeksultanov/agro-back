@@ -28,6 +28,10 @@ public class CategoryServiceImpl implements CategoryService {
         return categoryRepository.findAll();
     }
 
+    public List<Category> getTopCategories() {
+        return categoryRepository.findTop5ByProductCountNative();
+    }
+
     public Category addCategory(CreateCategoryDto categoryDto) {
         Category category = new Category();
         category.setName(categoryDto.getName());

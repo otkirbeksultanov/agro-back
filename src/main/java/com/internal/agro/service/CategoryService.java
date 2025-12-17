@@ -13,6 +13,7 @@ import java.util.Set;
 
 public interface CategoryService {
     List<Category> getCategoryList();
+    List<Category> getTopCategories();
     Category addCategory(CreateCategoryDto categoryDto);
     Set<AttributeDefinition> getAttributesByCategoryIds(List<Long> categoryIds);
     List<CategoryTreeDto> getCategoryTree();

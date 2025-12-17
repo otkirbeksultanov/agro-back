@@ -11,6 +11,7 @@ import org.springframework.util.LinkedMultiValueMap;
 import org.springframework.util.MultiValueMap;
 import org.springframework.web.client.RestTemplate;
 
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 
@@ -70,6 +71,44 @@ public class KeycloakAdminService {
         headers.setBearerAuth(token);
         headers.setContentType(MediaType.APPLICATION_JSON);
         return headers;
+    }
+
+    public boolean checkOldPassword(String username, String oldPassword) {
+        MultiValueMap<String, String> form = new LinkedMultiValueMap<>();
+        form.add("client_id", clientId);
+        form.add("client_secret", clientSecret);
+        form.add("grant_type", "password");
+        form.add("username", username);
+        form.add("password", oldPassword);
+
+        try {
+            restTemplate.postForObject(
+                    keycloakUrl + "/realms/" + realm + "/protocol/openid-connect/token",
+                    form,
+                    Map.class
+            );
+            return true;
+        } catch (Exception e) {
+            return false;
+        }
+    }
+
+    public void changePassword(String keycloakUserId, String newPassword) {
+        String token = getAdminToken();
+
+        Map<String, Object> payload = new HashMap<>();
+        payload.put("type", "password");
+        payload.put("temporary", false);
+        payload.put("value", newPassword);
+
+        HttpEntity<?> request = new HttpEntity<>(payload, createHeaders(token));
+
+        restTemplate.exchange(
+                keycloakUrl + "/admin/realms/" + realm + "/users/" + keycloakUserId + "/reset-password",
+                HttpMethod.PUT,
+                request,
+                Void.class
+        );
     }
 }
 

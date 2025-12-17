@@ -24,7 +24,6 @@ public interface ProductMapper {
     @Mapping(target = "farmerName", source = "farmer.farmName")
     @Mapping(target = "createdAt", source = "createdAt")
     @Mapping(target = "updatedAt", source = "updatedAt")
-    @Mapping(target = "logistics", source = "logistics")
     ProductResponse toResponse(Product product);
 
     @Mapping(target = "status", source = "status")

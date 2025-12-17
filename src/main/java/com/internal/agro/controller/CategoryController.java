@@ -36,6 +36,12 @@ public class CategoryController {
         return ResponseEntity.ok(categoryMapper.toDtoList(categoryService.getCategoryList()));
     }
 
+    @GetMapping("/top")
+    @PreAuthorize("permitAll()")
+    public ResponseEntity<List<CategoryInfo>> getTopCategoryList() {
+        return ResponseEntity.ok(categoryMapper.toInfo(categoryService.getTopCategories()));
+    }
+
     @GetMapping("/list")
     @PreAuthorize("hasRole('FARMER')")
     public ResponseEntity<List<CategoryInfo>> getCategoryList() {

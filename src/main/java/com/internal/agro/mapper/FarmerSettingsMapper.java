@@ -1,27 +1,30 @@
 package com.internal.agro.mapper;
 
 import com.internal.agro.dto.FarmerSettingsDTO;
+import com.internal.agro.entity.farmer.FarmerDeliveryOptions;
+import com.internal.agro.entity.farmer.FarmerFinanceSettings;
+import com.internal.agro.entity.farmer.FarmerNotificationSettings;
 import com.internal.agro.entity.farmer.FarmerSettings;
+import com.internal.agro.request.farmer.FarmerDeliveryOptionsRequest;
+import com.internal.agro.request.farmer.FarmerFinanceSettingsRequest;
+import com.internal.agro.request.farmer.FarmerNotificationSettingsRequest;
+import com.internal.agro.response.farmer.FarmerDeliveryOptionsResponse;
+import com.internal.agro.response.farmer.FarmerFinanceSettingsResponse;
+import com.internal.agro.response.farmer.FarmerNotificationSettingsResponse;
 import org.mapstruct.*;
 
 @Mapper(componentModel = "spring")
 public interface FarmerSettingsMapper {
 
-    FarmerSettingsDTO toDto(FarmerSettings entity);
+    FarmerDeliveryOptionsResponse toDeliveryResponse(FarmerDeliveryOptions entity);
 
-    @BeanMapping(nullValuePropertyMappingStrategy = NullValuePropertyMappingStrategy.IGNORE)
-    void updateFromDto(FarmerSettingsDTO dto, @MappingTarget FarmerSettings entity);
+    FarmerNotificationSettingsResponse toNotificationResponse(FarmerNotificationSettings entity);
 
-    @AfterMapping
-    default void handleEmptyCollections(FarmerSettingsDTO dto, @MappingTarget FarmerSettings entity) {
-        if (dto.getNotificationEvents() != null) {
-            entity.getNotificationEvents().clear();
-            entity.getNotificationEvents().addAll(dto.getNotificationEvents());
-        }
+    FarmerFinanceSettingsResponse toFinanceResponse(FarmerFinanceSettings entity);
 
-        if (dto.getNotificationChannels() != null) {
-            entity.getNotificationChannels().clear();
-            entity.getNotificationChannels().addAll(dto.getNotificationChannels());
-        }
-    }
+    void updateDeliveryFromRequest(FarmerDeliveryOptionsRequest req, @MappingTarget FarmerDeliveryOptions entity);
+
+    void updateNotificationFromRequest(FarmerNotificationSettingsRequest req, @MappingTarget FarmerNotificationSettings entity);
+
+    void updateFinanceFromRequest(FarmerFinanceSettingsRequest req, @MappingTarget FarmerFinanceSettings entity);
 }

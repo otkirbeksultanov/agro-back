@@ -47,15 +47,13 @@ public class Order {
 
     private String comment;
 
-    @ManyToOne(fetch = FetchType.LAZY)
-    @JoinColumn(name = "farmer_id", nullable = false)
-    private FarmerProfile farmer;
-
-    @OneToMany(mappedBy = "order", cascade = CascadeType.ALL, orphanRemoval = true)
-    private List<OrderItem> items = new ArrayList<>();
+    @OneToMany(mappedBy = "order", cascade = CascadeType.ALL)
+    @Builder.Default
+    private List<OrderHistory> history = new ArrayList<>();
 
     @OneToMany(mappedBy = "order", cascade = CascadeType.ALL)
-    private List<OrderHistory> history = new ArrayList<>();
+    @Builder.Default
+    private List<SubOrder> subOrders = new ArrayList<>();
 
     @PrePersist
     public void onCreate() {

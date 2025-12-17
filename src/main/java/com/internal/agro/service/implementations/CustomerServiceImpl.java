@@ -1,6 +1,8 @@
 package com.internal.agro.service.implementations;
 
+import com.internal.agro.dto.CustomerProfileDto;
 import com.internal.agro.entity.customer.CustomerProfile;
+import com.internal.agro.mapper.CustomerProfileMapper;
 import com.internal.agro.repository.CustomerProfileRepository;
 import com.internal.agro.request.CustomerProfileUpdateRequest;
 import com.internal.agro.request.UpdateCustomerProfile;
@@ -24,6 +26,7 @@ public class CustomerServiceImpl implements CustomerService {
     private final CustomerProfileRepository customerRepository;
     private final MinioService minioService;
     private final SecurityUtils securityUtils;
+    private final CustomerProfileMapper customerProfileMapper;
 
     public CustomerProfile getProfileByUserId(String userId) {
         return customerRepository.findByUserId(userId)
@@ -70,7 +73,7 @@ public class CustomerServiceImpl implements CustomerService {
     }
 
     @Transactional
-    public CustomerProfile updateAvatar(MultipartFile avatar) {
+    public CustomerProfileDto updateAvatar(MultipartFile avatar) {
         String userId = securityUtils.getCurrentUserId();
 
         CustomerProfile existingProfile = customerRepository.findByUserId(userId)
@@ -79,6 +82,8 @@ public class CustomerServiceImpl implements CustomerService {
         String avatarUrl = minioService.uploadFile(avatar, "avatars");
         existingProfile.setAvatarUrl(avatarUrl);
 
-        return customerRepository.save(existingProfile);
+        customerRepository.save(existingProfile);
+
+        return customerProfileMapper.toDto(existingProfile);
     }
 }

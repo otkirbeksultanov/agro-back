@@ -30,5 +30,27 @@ public interface ProductRepository extends JpaRepository<Product, Long>, JpaSpec
     Product getProductById(Long id);
 
     Page<Product> findAllByFarmer(FarmerProfile farmer, Pageable pageable);
+
+    @Query("""
+        SELECT pc.id
+        FROM Product p
+        JOIN p.categories pc
+        WHERE p.status = 'PUBLISHED'
+          AND p.isActive = true
+        GROUP BY pc.id
+        ORDER BY COUNT(p.id) DESC
+    """)
+    List<Long> findTopCategoryIds(Pageable pageable);
+
+    @Query("""
+        SELECT p
+        FROM Product p
+        JOIN p.categories c
+        WHERE c.id = :categoryId
+        AND p.status = 'PUBLISHED'
+        AND p.isActive = true
+        ORDER BY p.createdAt DESC
+    """)
+    List<Product> findTopProductsByCategory(@Param("categoryId") Long categoryId, Pageable pageable);
 }
 

@@ -1,5 +1,6 @@
 package com.internal.agro.service;
 
+import com.internal.agro.dto.CustomerProfileDto;
 import com.internal.agro.entity.customer.CustomerProfile;
 import com.internal.agro.request.CustomerProfileUpdateRequest;
 import com.internal.agro.request.UpdateCustomerProfile;
@@ -9,5 +10,5 @@ public interface CustomerService {
     CustomerProfile getProfileByUserId(String userId);
     void createIfNotExists(String keycloakId, String email, String firstName, String lastName);
     CustomerProfile updateProfile(UpdateCustomerProfile updateCustomerProfile);
-    CustomerProfile updateAvatar(MultipartFile avatar);
+    CustomerProfileDto updateAvatar(MultipartFile avatar);
 }

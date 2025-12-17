@@ -6,9 +6,11 @@ import com.internal.agro.entity.customer.CustomerProfile;
 import com.internal.agro.entity.farmer.FarmerProfile;
 import com.internal.agro.mapper.CustomerProfileMapper;
 import com.internal.agro.mapper.FarmerProfileMapper;
+import com.internal.agro.request.ChangePasswordRequest;
 import com.internal.agro.request.UpdateCustomerProfile;
 import com.internal.agro.service.CustomerService;
 import com.internal.agro.service.FarmerService;
+import com.internal.agro.service.implementations.KeycloakAdminService;
 import com.internal.agro.util.SecurityUtils;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
@@ -25,8 +27,7 @@ public class CustomerController {
     private final CustomerService customerService;
     private final CustomerProfileMapper customerProfileMapper;
     private final SecurityUtils securityUtils;
-    private final FarmerService farmerService;
-    private final FarmerProfileMapper farmerProfileMapper;
+    private final KeycloakAdminService keycloakAdminService;
 
     @GetMapping("/profile")
     public ResponseEntity<CustomerProfileDto> getProfile() {
@@ -39,14 +40,8 @@ public class CustomerController {
         return ResponseEntity.ok(profileDto);
     }
 
-    @PostMapping("/create-farmer-profile")
-    public ResponseEntity<FarmerProfileDto> createProfile() {
-        FarmerProfile createdProfile = farmerService.createProfile();
-        return ResponseEntity.ok(farmerProfileMapper.toDto(createdProfile));
-    }
-
     @PostMapping("/avatar")
-    public ResponseEntity<CustomerProfile> updateAvatar(
+    public ResponseEntity<CustomerProfileDto> updateAvatar(
             @RequestParam("avatar") MultipartFile avatar) {
         return ResponseEntity.ok(customerService.updateAvatar(avatar));
     }
@@ -54,5 +49,24 @@ public class CustomerController {
     @PutMapping
     public ResponseEntity<CustomerProfileDto> updateProfile(@Valid @RequestBody UpdateCustomerProfile updateCustomerProfile) {
         return ResponseEntity.ok(customerProfileMapper.toDto(customerService.updateProfile(updateCustomerProfile)));
+    }
+
+    @PostMapping("/change-password")
+    public ResponseEntity<?> changePassword(@RequestBody ChangePasswordRequest dto) {
+
+        String keycloakUserId = securityUtils.getCurrentUserId();
+        String username = securityUtils.getCurrentUsername();
+
+        if (!dto.getNewPassword().equals(dto.getConfirmPassword())) {
+            return ResponseEntity.badRequest().body("Passwords do not match");
+        }
+
+        if (!keycloakAdminService.checkOldPassword(username, dto.getOldPassword())) {
+            return ResponseEntity.badRequest().body("Invalid current password");
+        }
+
+        keycloakAdminService.changePassword(keycloakUserId, dto.getNewPassword());
+
+        return ResponseEntity.ok("Password changed successfully");
     }
 }

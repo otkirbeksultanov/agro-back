@@ -19,7 +19,6 @@ public class OrderResponse {
     private PaymentMethod paymentMethod;
     private PaymentStatus paymentStatus;
 
-    private List<OrderItemResponse> items;
     private List<OrderHistoryResponse> history;
-    private FarmerProfileDto farmer;
+    private List<SubOrderResponse> subOrders;
 }

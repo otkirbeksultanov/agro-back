@@ -1,5 +1,6 @@
 package com.internal.agro.controller;
 
+import com.internal.agro.dto.CategoryProductsDto;
 import com.internal.agro.mapper.ProductMapper;
 import com.internal.agro.request.CreateProductRequest;
 import com.internal.agro.request.UpdateProductRequest;
@@ -93,6 +94,13 @@ public class ProductController {
                 page.getTotalElements(),
                 page.getTotalPages()
         );
+    }
+
+    @PreAuthorize("permitAll()")
+    @GetMapping("/top-by-categories")
+    public ResponseEntity<List<CategoryProductsDto>> getTopCategoriesWithProducts() {
+        List<CategoryProductsDto> result = productService.getTopCategoriesWithProducts();
+        return ResponseEntity.ok(result);
     }
 
     @PostMapping(value = "/create", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)

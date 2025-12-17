@@ -1,5 +1,6 @@
 package com.internal.agro.service;
 
+import com.internal.agro.dto.CategoryProductsDto;
 import com.internal.agro.entity.product.Product;
 import com.internal.agro.request.CreateProductRequest;
 import com.internal.agro.request.UpdateProductRequest;
@@ -40,4 +41,6 @@ public interface ProductService {
     void deleteProductById(Long id);
 
     void restoreProduct(Long id);
+
+    List<CategoryProductsDto> getTopCategoriesWithProducts();
 }

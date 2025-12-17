@@ -1,25 +1,54 @@
 package com.internal.agro.dto;
 
-public record FarmerProfileDto(
-        Long id,
-        String farmName,
-        String description,
-        Integer yearsOfExperience,
-        String specialization,
-        String farmSize,
-        String productionVolume,
-        String certification,
-        String workingHours,
-        String address,
-        Double latitude,
-        Double longitude,
-        String region,
-        String city,
-        String postalCode,
-        String userId,
-        String avatarUrl,
-        String facebook,
-        String twitter,
-        String linkedin,
-        String instagram
-) {}
+import com.fasterxml.jackson.annotation.JsonIgnore;
+import com.internal.agro.entity.farmer.FarmerProfile;
+import lombok.AllArgsConstructor;
+import lombok.Builder;
+import lombok.Data;
+import lombok.NoArgsConstructor;
+import org.springframework.web.multipart.MultipartFile;
+
+import java.util.List;
+
+@Data
+@NoArgsConstructor
+@AllArgsConstructor
+@Builder
+public class FarmerProfileDto {
+
+    private Long id;
+    private String userId;
+
+    private String officialContactFio;
+    private String farmName;
+
+    private String contactEmail;
+    private String contactPhone;
+
+    private FarmerProfile.LegalStatus legalStatus;
+
+    private String iinBin;
+    private String farmAddress;
+
+    private String bankName;
+    private String ibanNumber;
+
+    @JsonIgnore
+    private MultipartFile regCertificateFile;
+
+    @JsonIgnore
+    private MultipartFile idDocumentFile;
+
+    @JsonIgnore
+    private List<MultipartFile> qualityDocsFiles;
+
+    private String regCertificatePath;
+    private String idDocumentPath;
+    private List<String> qualityDocsPath;
+
+    private boolean isVerified;
+    private FarmerProfile.VerificationStatus verificationStatus;
+
+    private String description;
+    private String avatarUrl;
+}

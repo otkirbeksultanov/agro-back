@@ -4,7 +4,6 @@ import jakarta.persistence.*;
 import lombok.*;
 
 @Entity
-@Table(name = "product_logistics")
 @Getter
 @Setter
 @NoArgsConstructor
@@ -16,14 +15,12 @@ public class ProductLogistics {
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
-    private Boolean isPerishable = false;
-    private Integer shelfLife;
-    private Integer storageTemperature;
-
-    @Enumerated(EnumType.STRING)
-    private DeliveryType deliveryType;
-
-    @OneToOne(fetch = FetchType.LAZY)
-    @JoinColumn(name = "product_id", nullable = false)
+    @OneToOne
     private Product product;
+
+    private Boolean perishable;
+    private Double weightKg;
+    private Double volumeM3;
+    private Boolean allowIntercity;
+    private Boolean requiresRefrigeration;
 }
