@@ -249,6 +249,21 @@ public class ProductServiceImpl implements ProductService {
     }
 
     @Override
+    public List<ProductListDto> searchFarmerProducts(String query) {
+        FarmerProfile farmerProfile = securityUtils.getCurrentFarmer();
+        if (query == null || query.trim().isEmpty()) {
+            return null;
+        }
+
+        List<Product> products = productRepository.searchByName(query, farmerProfile);
+        List<ProductListDto> responses = products.stream()
+                .map(productMapper::toProductListDto)
+                .toList();
+
+        return responses;
+    }
+
+    @Override
     @Transactional
     public void deleteProductById(Long id) {
         FarmerProfile farmerProfile = securityUtils.getCurrentFarmer();

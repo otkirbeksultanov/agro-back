@@ -49,6 +49,7 @@ public class SecurityConfig {
                         .requestMatchers(
                                 "/api/v1/categories",
                                 "/api/v1/categories/tree",
+                                "/api/v1/categories/top",
                                 "/api/v1/categories/list/with-attributes"
                         ).permitAll()
 
@@ -65,6 +66,8 @@ public class SecurityConfig {
                         .requestMatchers(HttpMethod.POST, "/api/v1/farmer").hasRole("CUSTOMER")
                         .requestMatchers("/api/v1/farmer/**").hasRole("FARMER")
                         .requestMatchers("/api/v1/campaigns/**").hasRole("FARMER")
+                        .requestMatchers("/api/v1/sales/**").hasRole("FARMER")
+                        .requestMatchers("/api/v1/metrics/**").hasRole("FARMER")
                         .requestMatchers("/api/v1/customer/**", "api/v1/cart/**", "api/v1/addresses/**").hasRole("CUSTOMER")
                         .requestMatchers("/api/v1/admin/**").hasRole("ADMIN")
                         .anyRequest().authenticated()

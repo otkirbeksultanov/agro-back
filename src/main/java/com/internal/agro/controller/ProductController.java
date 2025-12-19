@@ -166,6 +166,18 @@ public class ProductController {
     }
 
     @PreAuthorize("hasRole('FARMER')")
+    @GetMapping("/search/farmer")
+    @Operation(
+            summary = "Поиск товаров по названию",
+            description = "Возвращает список товаров по поисковому запросу (ограничено 20 результатами)"
+    )
+    public ResponseEntity<List<ProductListDto>> searchFarmerProducts(
+            @RequestParam String query) {
+        List<ProductListDto> page = productService.searchFarmerProducts(query);
+        return ResponseEntity.ok(page);
+    }
+
+    @PreAuthorize("hasRole('FARMER')")
     @DeleteMapping("/{id}")
     public ResponseEntity<Void> deleteProductById(@PathVariable Long id) {
         productService.deleteProductById(id);

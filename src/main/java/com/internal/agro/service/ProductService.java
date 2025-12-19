@@ -37,6 +37,7 @@ public interface ProductService {
     );
 
     Page<ProductListDto> searchProducts(String query, Pageable pageable);
+    List<ProductListDto> searchFarmerProducts(String query);
 
     void deleteProductById(Long id);
 

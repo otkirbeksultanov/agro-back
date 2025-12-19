@@ -11,6 +11,7 @@ import lombok.*;
 import org.hibernate.annotations.Type;
 import java.util.ArrayList;
 import java.util.List;
+
 @Entity
 @Table(name = "products", uniqueConstraints = {
         @UniqueConstraint(columnNames = {"sku"}),

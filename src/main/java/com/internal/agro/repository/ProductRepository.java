@@ -27,6 +27,10 @@ public interface ProductRepository extends JpaRepository<Product, Long>, JpaSpec
     @Query("SELECT p FROM Product p WHERE LOWER(p.title) LIKE LOWER(CONCAT('%', :query, '%'))")
     List<Product> searchByName(@Param("query") String query, Pageable pageable);
 
+    @Query("SELECT p FROM Product p WHERE p.farmer = :farmer AND LOWER(p.title) LIKE LOWER(CONCAT('%', :query, '%'))")
+    List<Product> searchByName(@Param("query") String query, FarmerProfile farmer);
+
+
     Product getProductById(Long id);
 
     Page<Product> findAllByFarmer(FarmerProfile farmer, Pageable pageable);
