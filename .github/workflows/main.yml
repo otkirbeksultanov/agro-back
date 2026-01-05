@@ -1,0 +1,46 @@
+name: 🔧 Test SSH Connection
+
+on:
+  workflow_dispatch:  # Allows manual trigger
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    
+    steps:
+    - name: 🔍 Show connection info
+      run: |
+        echo "=== Connection Test ==="
+        echo "Server: ${{ secrets.SERVER_HOST }}"
+        echo "User: ${{ secrets.SERVER_USER }}"
+        echo "Key present: ${{ secrets.SERVER_SSH_KEY != '' }}"
+        echo ""
+        echo "If you see values above - secrets are set ✅"
+        
+    - name: 🛠️ Setup SSH
+      run: |
+        # Save key to file
+        echo "${{ secrets.SERVER_SSH_KEY }}" > /tmp/ssh_key
+        chmod 600 /tmp/ssh_key
+        
+        # Add to known_hosts
+        mkdir -p ~/.ssh
+        ssh-keyscan -H ${{ secrets.SERVER_HOST }} >> ~/.ssh/known_hosts 2>/dev/null || true
+        
+    - name: 🚀 Test SSH connection
+      run: |
+        set +e  # Don't fail on error for testing
+        echo "Testing connection to ${{ secrets.SERVER_USER }}@${{ secrets.SERVER_HOST }}..."
+        
+        # Test 1: Basic connection
+        timeout 10 ssh -i /tmp/ssh_key \
+          -o ConnectTimeout=5 \
+          -o StrictHostKeyChecking=no \
+          -o BatchMode=yes \
+          ${{ secrets.SERVER_USER }}@${{ secrets.SERVER_HOST }} \
+          "echo '🎉 SSH Connection SUCCESS!'; hostname; pwd; date" \
+          && echo "✅ SSH test passed" \
+          || echo "❌ SSH test failed"
+        
+        echo ""
+        echo "=== Test complete ==="
