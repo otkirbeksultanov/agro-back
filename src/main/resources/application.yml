@@ -21,7 +21,7 @@ server:
   port: 8620
 
 minio:
-  url: http://minio:9000
+  url: https://test.traffic.com.kz/minio
   access-key: minio
   secret-key: minio123
   bucket-name: files
