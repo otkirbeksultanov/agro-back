@@ -1,6 +1,8 @@
 package com.internal.agro.mapper;
 
+import com.internal.agro.dto.FarmerProfileDto;
 import com.internal.agro.entity.category.Category;
+import com.internal.agro.entity.farmer.FarmerProfile;
 import com.internal.agro.entity.product.Product;
 import com.internal.agro.entity.product.ProductAttribute;
 import com.internal.agro.entity.product.ProductImage;
@@ -83,6 +85,7 @@ public interface ProductMapper {
     @Mapping(target = "attributes", expression = "java(toAttributeDtoList(product.getAttributes()))")
     @Mapping(target = "categories", expression = "java(toCategoryInfoList(product.getCategories()))")
     @Mapping(target = "slug", source = "slug")
+    @Mapping(target = "productFarmer", expression = "java(toFarmerProfileDto(product.getFarmer()))")
     ProductDetailDto toDetailDto(Product product);
 
     default List<ProductAttributeDto> toAttributeDtoList(List<ProductAttribute> attributes) {
@@ -94,5 +97,18 @@ public interface ProductMapper {
                         attr.getAttributeDefinition() != null ? attr.getAttributeDefinition().getUnit() : null
                 ))
                 .toList();
+    }
+
+    default FarmerProfileDto toFarmerProfileDto(FarmerProfile farmer) {
+        if (farmer == null) return null;
+
+        return FarmerProfileDto.builder()
+                .id(farmer.getId())
+                .farmName(farmer.getFarmName())
+                .contactPhone(farmer.getContactPhone())
+                .contactEmail(farmer.getContactEmail())
+                .farmAddress(farmer.getFarmAddress())
+                .avatarUrl(farmer.getAvatarUrl())
+                .build();
     }
 }

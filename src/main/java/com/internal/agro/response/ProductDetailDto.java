@@ -1,5 +1,7 @@
 package com.internal.agro.response;
 
+import com.internal.agro.dto.FarmerInfoDto;
+import com.internal.agro.dto.FarmerProfileDto;
 import com.internal.agro.entity.product.ProductAttribute;
 import com.internal.agro.entity.product.ProductStatus;
 import com.internal.agro.entity.product.UnitType;
@@ -33,4 +35,5 @@ public class ProductDetailDto {
     private List<ProductAttributeDto> attributes;
     private List<CategoryInfo> categories;
     private Double averageRating;
+    private FarmerProfileDto productFarmer;
 }

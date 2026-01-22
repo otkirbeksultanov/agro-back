@@ -21,17 +21,17 @@ server:
   port: 8620
 
 minio:
-  url: https://test.traffic.com.kz/minio
+  url: http://localhost:9000
   access-key: minio
   secret-key: minio123
   bucket-name: files
 
 keycloak:
-  auth-server-url: http://keycloak:8081
-  realm: farm-market
+  auth-server-url: http://localhost:8081
+  realm: marketplace
   resource: backend
   credentials:
-    secret: lSjZhoq6p7fBKPRmaCxtcNpdv7bzDEiv
+    secret: dkctedRLsmjtLNEonM8qpQ0zlQjLduf7
 
 logging:
   level:
