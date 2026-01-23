@@ -36,7 +36,7 @@ public class FarmerServiceImpl implements FarmerService {
 
         FarmerProfile entity = farmerProfileMapper.toEntity(dto);
 
-        entity.setAvatarUrl("http://localhost:9000/files/avatars/default-avatar.png");
+        entity.setAvatarUrl("https://minio.test.traffic.com.kz/files/avatars/default-avatar.png");
 
         if (dto.getRegCertificateFile() != null) {
             String url = minioService.uploadFile(dto.getRegCertificateFile(), "farmer-reg-certificate");

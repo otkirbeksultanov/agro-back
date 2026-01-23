@@ -52,7 +52,7 @@ public class CustomerServiceImpl implements CustomerService {
         profile.setEmail(email);
         profile.setFirstName(firstName);
         profile.setLastName(lastName);
-        profile.setAvatarUrl("http://localhost:9000/files/avatars/default-avatar.png");
+        profile.setAvatarUrl("https://minio.test.traffic.com.kz/files/avatars/default-avatar.png");
         customerRepository.save(profile);
     }
 
