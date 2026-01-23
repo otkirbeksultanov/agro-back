@@ -27,6 +27,7 @@ public class CustomerServiceImpl implements CustomerService {
     private final MinioService minioService;
     private final SecurityUtils securityUtils;
     private final CustomerProfileMapper customerProfileMapper;
+    private final KeycloakAdminService keycloakAdminService;
 
     public CustomerProfile getProfileByUserId(String userId) {
         return customerRepository.findByUserId(userId)
@@ -39,6 +40,7 @@ public class CustomerServiceImpl implements CustomerService {
         if (!customerRepository.existsByUserId(keycloakId)) {
             try {
                 saveNewProfile(keycloakId, email, firstName, lastName);
+                keycloakAdminService.addRoleToUser(keycloakId, "CUSTOMER");
             } catch (DataIntegrityViolationException e) {
                 log.warn("Profile already created concurrently for user {}", keycloakId);
             }
