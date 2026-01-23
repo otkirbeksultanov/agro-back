@@ -1,8 +1,6 @@
 package com.internal.agro.service;
 
 import com.internal.agro.entity.SupportTicket;
-import com.internal.agro.entity.customer.CustomerProfile;
-import com.internal.agro.entity.farmer.FarmerProfile;
 import com.internal.agro.repository.CustomerProfileRepository;
 import com.internal.agro.repository.FarmerProfileRepository;
 import com.internal.agro.repository.SupportTicketRepository;

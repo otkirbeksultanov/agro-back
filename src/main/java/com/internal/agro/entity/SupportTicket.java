@@ -40,6 +40,9 @@ public class SupportTicket {
     @Column(name = "assigned_admin_id")
     private String assignedAdminId;
 
+    @Column(name = "assigned_admin_name")
+    private String assignedAdminName;
+
     @Column(name = "created_at")
     private LocalDateTime createdAt;
 
