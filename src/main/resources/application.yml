@@ -31,7 +31,7 @@ keycloak:
   realm: marketplace
   resource: backend
   credentials:
-    secret: dkctedRLsmjtLNEonM8qpQ0zlQjLduf7
+    secret: nzd2W0S671BQS7b6xCEChHoI3lekzwN9
 
 logging:
   level:
