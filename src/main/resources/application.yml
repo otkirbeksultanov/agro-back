@@ -3,7 +3,7 @@ spring:
     oauth2:
       resourceserver:
         jwt:
-          issuer-uri: https://auth.test.traffic.com.kz/realms/farm-market
+          issuer-uri: https://auth.test.traffic.com.kz/realms/marketplace
   datasource:
     url: jdbc:postgresql://postgres:5432/agro
     username: postgres
