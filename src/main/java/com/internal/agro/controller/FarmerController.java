@@ -1,5 +1,6 @@
 package com.internal.agro.controller;
 
+import com.internal.agro.dto.FarmerProfileAddressUpdateRequest;
 import com.internal.agro.dto.FarmerProfileDto;
 import com.internal.agro.service.FarmerService;
 import com.internal.agro.request.farmer.FarmerProfileBasicUpdateRequest;
@@ -81,6 +82,21 @@ public class FarmerController {
         FarmerProfileDto updated = farmerService.updateDetails(
                 userId, req.getYearsOfExperience(), req.getSpecialization(),
                 req.getFarmSize(), req.getProductionVolume(), req.getCertification(), req.getWorkingHours());
+        return ResponseEntity.ok(updated);
+    }
+
+    @PatchMapping("/address")
+    public ResponseEntity<FarmerProfileDto> updateAddress(@RequestBody FarmerProfileAddressUpdateRequest req) {
+        String userId = securityUtils.getCurrentUserId();
+        FarmerProfileDto updated = farmerService.updateAddress(
+                userId, req.getFarmAddress(), req.getIinBin(), req.getBankName(), req.getIbanNumber());
+        return ResponseEntity.ok(updated);
+    }
+
+    @PostMapping(value = "/gallery", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
+    public ResponseEntity<FarmerProfileDto> updateGallery(@RequestPart("images") List<MultipartFile> images) {
+        String userId = securityUtils.getCurrentUserId();
+        FarmerProfileDto updated = farmerService.updateGallery(userId, images);
         return ResponseEntity.ok(updated);
     }
 

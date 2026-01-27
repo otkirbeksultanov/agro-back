@@ -2,6 +2,7 @@ package com.internal.agro.service;
 
 import com.internal.agro.dto.FarmerProfileDto;
 import org.springframework.web.multipart.MultipartFile;
+import java.util.List;
 
 public interface FarmerService {
     FarmerProfileDto createProfile(FarmerProfileDto dto);
@@ -15,6 +16,11 @@ public interface FarmerService {
 
     FarmerProfileDto updateDetails(String userId, Integer yearsOfExperience, String specialization, String farmSize,
             String productionVolume, String certification, String workingHours);
+
+    FarmerProfileDto updateAddress(String userId, String farmAddress, String iinBin, String bankName,
+            String ibanNumber);
+
+    FarmerProfileDto updateGallery(String userId, List<MultipartFile> images);
 
     void deleteProfile(Long id);
 }

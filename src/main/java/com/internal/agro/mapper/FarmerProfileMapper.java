@@ -15,23 +15,26 @@ import java.util.List;
 public interface FarmerProfileMapper {
 
     @Mapping(target = "qualityDocsPath", source = "qualityDocsPath", qualifiedByName = "stringToList")
+    @Mapping(target = "gallery", source = "gallery", qualifiedByName = "stringToList")
     FarmerProfileDto toDto(FarmerProfile entity);
 
     @Mapping(target = "qualityDocsPath", source = "qualityDocsPath", qualifiedByName = "listToString")
+    @Mapping(target = "gallery", source = "gallery", qualifiedByName = "listToString")
     FarmerProfile toEntity(FarmerProfileDto dto);
 
     List<FarmerProfileDto> toDtoList(List<FarmerProfile> entities);
 
     @Named("stringToList")
     default List<String> stringToList(String str) {
-        if (str == null || str.isEmpty()) return new ArrayList<>();
+        if (str == null || str.isEmpty())
+            return new ArrayList<>();
         return Arrays.asList(str.split(","));
     }
 
     @Named("listToString")
     default String listToString(List<String> list) {
-        if (list == null || list.isEmpty()) return "";
+        if (list == null || list.isEmpty())
+            return "";
         return String.join(",", list);
     }
 }
-

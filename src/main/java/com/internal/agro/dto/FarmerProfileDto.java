@@ -63,4 +63,5 @@ public class FarmerProfileDto {
     private String productionVolume;
     private String certification;
     private String workingHours;
+    private List<String> gallery;
 }

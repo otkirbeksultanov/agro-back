@@ -143,6 +143,43 @@ public class FarmerServiceImpl implements FarmerService {
     }
 
     @Override
+    public FarmerProfileDto updateAddress(String userId, String farmAddress, String iinBin, String bankName,
+            String ibanNumber) {
+        FarmerProfile entity = farmerProfileRepository.findByUserId(userId)
+                .orElseThrow(() -> new EntityNotFoundException("Profile not found"));
+
+        entity.setFarmAddress(farmAddress);
+        entity.setIinBin(iinBin);
+        entity.setBankName(bankName);
+        entity.setIbanNumber(ibanNumber);
+
+        return farmerProfileMapper.toDto(farmerProfileRepository.save(entity));
+    }
+
+    @Override
+    public FarmerProfileDto updateGallery(String userId, List<MultipartFile> images) {
+        FarmerProfile entity = farmerProfileRepository.findByUserId(userId)
+                .orElseThrow(() -> new EntityNotFoundException("Profile not found"));
+
+        if (images != null && !images.isEmpty()) {
+            List<String> urls = images.stream()
+                    .map(img -> minioService.uploadFile(img, "farmer-gallery"))
+                    .collect(Collectors.toList());
+
+            String existingGallery = entity.getGallery();
+            String newGallery;
+            if (existingGallery == null || existingGallery.isEmpty()) {
+                newGallery = String.join(",", urls);
+            } else {
+                newGallery = existingGallery + "," + String.join(",", urls);
+            }
+            entity.setGallery(newGallery);
+        }
+
+        return farmerProfileMapper.toDto(farmerProfileRepository.save(entity));
+    }
+
+    @Override
     public void deleteProfile(Long id) {
         farmerProfileRepository.deleteById(id);
     }

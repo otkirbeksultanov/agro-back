@@ -79,6 +79,9 @@ public class FarmerProfile extends Auditable {
     private String certification;
     private String workingHours;
 
+    @Column(name = "gallery", length = 2000)
+    private String gallery;
+
     @Column(name = "created_at", updatable = false)
     private LocalDateTime createdAt = LocalDateTime.now();
 
