@@ -62,12 +62,6 @@ public class FarmerController {
             @RequestPart(value = "avatar", required = false) MultipartFile avatar) {
 
         String userId = securityUtils.getCurrentUserId();
-        String avatarUrl = null;
-        if (avatar != null) {
-            // Since FarmerController doesn't have MinioService injected directly,
-            // I should either inject it or handle it in the service.
-            // I'll update the service to handle the file.
-        }
 
         FarmerProfileDto updated = farmerService.updateBasic(
                 userId, req.getFarmName(), req.getDescription(),
