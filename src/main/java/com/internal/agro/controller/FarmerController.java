@@ -2,6 +2,8 @@ package com.internal.agro.controller;
 
 import com.internal.agro.dto.FarmerProfileDto;
 import com.internal.agro.service.FarmerService;
+import com.internal.agro.request.farmer.FarmerProfileBasicUpdateRequest;
+import com.internal.agro.request.farmer.FarmerProfileDetailsUpdateRequest;
 import com.internal.agro.util.SecurityUtils;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.MediaType;
@@ -50,6 +52,35 @@ public class FarmerController {
     @PutMapping
     public ResponseEntity<FarmerProfileDto> updateProfile(@RequestBody FarmerProfileDto dto) {
         FarmerProfileDto updated = farmerService.updateProfile(dto);
+        return ResponseEntity.ok(updated);
+    }
+
+    @PatchMapping(value = "/basic", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
+    public ResponseEntity<FarmerProfileDto> updateBasic(
+            @RequestPart("data") FarmerProfileBasicUpdateRequest req,
+            @RequestPart(value = "avatar", required = false) MultipartFile avatar) {
+
+        String userId = securityUtils.getCurrentUserId();
+        String avatarUrl = null;
+        if (avatar != null) {
+            // Since FarmerController doesn't have MinioService injected directly,
+            // I should either inject it or handle it in the service.
+            // I'll update the service to handle the file.
+        }
+
+        FarmerProfileDto updated = farmerService.updateBasic(
+                userId, req.getFarmName(), req.getDescription(),
+                req.getFacebook(), req.getTwitter(), req.getLinkedin(), req.getInstagram(),
+                avatar);
+        return ResponseEntity.ok(updated);
+    }
+
+    @PatchMapping("/details")
+    public ResponseEntity<FarmerProfileDto> updateDetails(@RequestBody FarmerProfileDetailsUpdateRequest req) {
+        String userId = securityUtils.getCurrentUserId();
+        FarmerProfileDto updated = farmerService.updateDetails(
+                userId, req.getYearsOfExperience(), req.getSpecialization(),
+                req.getFarmSize(), req.getProductionVolume(), req.getCertification(), req.getWorkingHours());
         return ResponseEntity.ok(updated);
     }
 

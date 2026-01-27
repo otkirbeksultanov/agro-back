@@ -57,7 +57,6 @@ public class FarmerProfile extends Auditable {
     @Column(name = "quality_docs_path")
     private String qualityDocsPath;
 
-
     @Column(name = "is_verified", nullable = false)
     private boolean isVerified = false;
 
@@ -67,6 +66,18 @@ public class FarmerProfile extends Auditable {
 
     @Column(name = "description")
     private String description;
+
+    private String facebook;
+    private String twitter;
+    private String linkedin;
+    private String instagram;
+
+    private Integer yearsOfExperience;
+    private String specialization;
+    private String farmSize;
+    private String productionVolume;
+    private String certification;
+    private String workingHours;
 
     @Column(name = "created_at", updatable = false)
     private LocalDateTime createdAt = LocalDateTime.now();

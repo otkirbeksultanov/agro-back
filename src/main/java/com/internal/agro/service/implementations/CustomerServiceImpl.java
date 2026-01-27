@@ -54,7 +54,7 @@ public class CustomerServiceImpl implements CustomerService {
         profile.setEmail(email);
         profile.setFirstName(firstName);
         profile.setLastName(lastName);
-        profile.setAvatarUrl("https://minio.test.traffic.com.kz/files/avatars/default-avatar.png");
+        profile.setAvatarUrl("https://test.traffic.com.kz/files/avatars/default-avatar.png");
         customerRepository.save(profile);
     }
 

@@ -51,4 +51,16 @@ public class FarmerProfileDto {
 
     private String description;
     private String avatarUrl;
+
+    private String facebook;
+    private String twitter;
+    private String linkedin;
+    private String instagram;
+
+    private Integer yearsOfExperience;
+    private String specialization;
+    private String farmSize;
+    private String productionVolume;
+    private String certification;
+    private String workingHours;
 }

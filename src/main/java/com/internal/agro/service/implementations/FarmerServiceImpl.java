@@ -9,6 +9,7 @@ import com.internal.agro.util.SecurityUtils;
 import jakarta.persistence.EntityNotFoundException;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
+import org.springframework.web.multipart.MultipartFile;
 
 import java.util.List;
 import java.util.stream.Collectors;
@@ -36,7 +37,7 @@ public class FarmerServiceImpl implements FarmerService {
 
         FarmerProfile entity = farmerProfileMapper.toEntity(dto);
 
-        entity.setAvatarUrl("https://minio.test.traffic.com.kz/files/avatars/default-avatar.png");
+        entity.setAvatarUrl("https://test.traffic.com.kz/files/avatars/default-avatar.png");
 
         if (dto.getRegCertificateFile() != null) {
             String url = minioService.uploadFile(dto.getRegCertificateFile(), "farmer-reg-certificate");
@@ -88,8 +89,57 @@ public class FarmerServiceImpl implements FarmerService {
         entity.setDescription(dto.getDescription());
         entity.setAvatarUrl(dto.getAvatarUrl());
 
+        entity.setFacebook(dto.getFacebook());
+        entity.setTwitter(dto.getTwitter());
+        entity.setLinkedin(dto.getLinkedin());
+        entity.setInstagram(dto.getInstagram());
+
+        entity.setYearsOfExperience(dto.getYearsOfExperience());
+        entity.setSpecialization(dto.getSpecialization());
+        entity.setFarmSize(dto.getFarmSize());
+        entity.setProductionVolume(dto.getProductionVolume());
+        entity.setCertification(dto.getCertification());
+        entity.setWorkingHours(dto.getWorkingHours());
+
         FarmerProfile saved = farmerProfileRepository.save(entity);
         return farmerProfileMapper.toDto(saved);
+    }
+
+    @Override
+    public FarmerProfileDto updateBasic(String userId, String farmName, String description, String facebook,
+            String twitter, String linkedin, String instagram, MultipartFile avatar) {
+        FarmerProfile entity = farmerProfileRepository.findByUserId(userId)
+                .orElseThrow(() -> new EntityNotFoundException("Profile not found"));
+
+        entity.setFarmName(farmName);
+        entity.setDescription(description);
+        entity.setFacebook(facebook);
+        entity.setTwitter(twitter);
+        entity.setLinkedin(linkedin);
+        entity.setInstagram(instagram);
+
+        if (avatar != null && !avatar.isEmpty()) {
+            String url = minioService.uploadFile(avatar, "farmer-avatars");
+            entity.setAvatarUrl(url);
+        }
+
+        return farmerProfileMapper.toDto(farmerProfileRepository.save(entity));
+    }
+
+    @Override
+    public FarmerProfileDto updateDetails(String userId, Integer yearsOfExperience, String specialization,
+            String farmSize, String productionVolume, String certification, String workingHours) {
+        FarmerProfile entity = farmerProfileRepository.findByUserId(userId)
+                .orElseThrow(() -> new EntityNotFoundException("Profile not found"));
+
+        entity.setYearsOfExperience(yearsOfExperience);
+        entity.setSpecialization(specialization);
+        entity.setFarmSize(farmSize);
+        entity.setProductionVolume(productionVolume);
+        entity.setCertification(certification);
+        entity.setWorkingHours(workingHours);
+
+        return farmerProfileMapper.toDto(farmerProfileRepository.save(entity));
     }
 
     @Override
