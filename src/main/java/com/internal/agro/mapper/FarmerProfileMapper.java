@@ -16,10 +16,12 @@ public interface FarmerProfileMapper {
 
     @Mapping(target = "qualityDocsPath", source = "qualityDocsPath", qualifiedByName = "stringToList")
     @Mapping(target = "gallery", source = "gallery", qualifiedByName = "stringToList")
+    @Mapping(target = "memberSince", source = "createdAt", dateFormat = "dd.MM.yyyy")
     FarmerProfileDto toDto(FarmerProfile entity);
 
     @Mapping(target = "qualityDocsPath", source = "qualityDocsPath", qualifiedByName = "listToString")
     @Mapping(target = "gallery", source = "gallery", qualifiedByName = "listToString")
+    @Mapping(target = "createdAt", ignore = true)
     FarmerProfile toEntity(FarmerProfileDto dto);
 
     List<FarmerProfileDto> toDtoList(List<FarmerProfile> entities);

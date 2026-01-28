@@ -115,7 +115,7 @@ public interface ProductMapper {
                         return null;
 
                 java.time.format.DateTimeFormatter formatter = java.time.format.DateTimeFormatter
-                                .ofPattern("MMMM yyyy");
+                                .ofPattern("dd.MM.yyyy");
                 String memberSince = farmer.getCreatedAt() != null ? farmer.getCreatedAt().format(formatter)
                                 : "неизвестно";
 
@@ -134,6 +134,9 @@ public interface ProductMapper {
                                 .yearsOfExperience(farmer.getYearsOfExperience())
                                 .specialization(farmer.getSpecialization())
                                 .farmSize(farmer.getFarmSize())
+                                .productionVolume(farmer.getProductionVolume())
+                                .certification(farmer.getCertification())
+                                .workingHours(farmer.getWorkingHours())
                                 .gallery(farmer.getGallery() != null ? List.of(farmer.getGallery().split(","))
                                                 : List.of())
                                 .memberSince(memberSince)
