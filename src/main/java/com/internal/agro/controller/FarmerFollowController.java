@@ -1,6 +1,8 @@
 package com.internal.agro.controller;
 
+import com.internal.agro.dto.FarmerProfileDto;
 import com.internal.agro.service.FarmerFollowService;
+import com.internal.agro.service.FarmerService;
 import com.internal.agro.util.SecurityUtils;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
@@ -13,6 +15,12 @@ public class FarmerFollowController {
 
     private final FarmerFollowService followService;
     private final SecurityUtils securityUtils;
+    private final FarmerService farmerService;
+
+    @GetMapping("/{id}/info")
+    public ResponseEntity<FarmerProfileDto> getFarmerProfileById(@PathVariable Long id) {
+        return ResponseEntity.ok(farmerService.getProfileById(id));
+    }
 
     @PostMapping("/{id}/follow")
     public ResponseEntity<Void> follow(@PathVariable Long id) {
