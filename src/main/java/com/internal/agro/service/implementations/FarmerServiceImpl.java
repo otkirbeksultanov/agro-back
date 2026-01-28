@@ -4,6 +4,9 @@ import com.internal.agro.dto.FarmerProfileDto;
 import com.internal.agro.entity.farmer.FarmerProfile;
 import com.internal.agro.mapper.FarmerProfileMapper;
 import com.internal.agro.repository.FarmerProfileRepository;
+import com.internal.agro.repository.ProductRepository;
+import com.internal.agro.repository.ProductRatingRepository;
+import com.internal.agro.repository.FarmerFollowRepository;
 import com.internal.agro.service.FarmerService;
 import com.internal.agro.util.SecurityUtils;
 import jakarta.persistence.EntityNotFoundException;
@@ -23,6 +26,9 @@ public class FarmerServiceImpl implements FarmerService {
     private final SecurityUtils securityUtils;
     private final MinioService minioService;
     private final KeycloakAdminService keycloakAdminService;
+    private final ProductRepository productRepository;
+    private final ProductRatingRepository productRatingRepository;
+    private final FarmerFollowRepository farmerFollowRepository;
 
     @Override
     public FarmerProfileDto createProfile(FarmerProfileDto dto) {
@@ -71,7 +77,22 @@ public class FarmerServiceImpl implements FarmerService {
     public FarmerProfileDto getProfileByUserId(String userId) {
         FarmerProfile entity = farmerProfileRepository.findByUserId(userId)
                 .orElseThrow(() -> new EntityNotFoundException("Profile not found"));
-        return farmerProfileMapper.toDto(entity);
+        return enrichDto(farmerProfileMapper.toDto(entity), entity.getId());
+    }
+
+    @Override
+    public FarmerProfileDto getProfileById(Long id) {
+        FarmerProfile entity = farmerProfileRepository.findById(id)
+                .orElseThrow(() -> new EntityNotFoundException("Profile not found"));
+        return enrichDto(farmerProfileMapper.toDto(entity), entity.getId());
+    }
+
+    private FarmerProfileDto enrichDto(FarmerProfileDto dto, Long farmerId) {
+        dto.setFollowersCount(farmerFollowRepository.countByFarmerId(farmerId));
+        dto.setProductsCount(productRepository.countByFarmerId(farmerId));
+        dto.setReviewsCount(productRatingRepository.countByProduct_Farmer_Id(farmerId));
+        dto.setRating(productRatingRepository.getAverageRatingByFarmerId(farmerId));
+        return dto;
     }
 
     @Override

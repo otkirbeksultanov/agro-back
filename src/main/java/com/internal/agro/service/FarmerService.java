@@ -5,25 +5,28 @@ import org.springframework.web.multipart.MultipartFile;
 import java.util.List;
 
 public interface FarmerService {
-    FarmerProfileDto createProfile(FarmerProfileDto dto);
+        FarmerProfileDto createProfile(FarmerProfileDto dto);
 
-    FarmerProfileDto getProfileByUserId(String userId);
+        FarmerProfileDto getProfileByUserId(String userId);
 
-    FarmerProfileDto updateProfile(FarmerProfileDto dto);
+        FarmerProfileDto getProfileById(Long id);
 
-    FarmerProfileDto updateBasic(String userId, String farmName, String description, String facebook, String twitter,
-            String linkedin, String instagram, MultipartFile avatar);
+        FarmerProfileDto updateProfile(FarmerProfileDto dto);
 
-    FarmerProfileDto updateDetails(String userId, Integer yearsOfExperience, String specialization, String farmSize,
-            String productionVolume, String certification, String workingHours);
+        FarmerProfileDto updateBasic(String userId, String farmName, String description, String facebook,
+                        String twitter,
+                        String linkedin, String instagram, MultipartFile avatar);
 
-    FarmerProfileDto updateAddress(String userId, String farmAddress, String iinBin, String bankName,
-            String ibanNumber);
+        FarmerProfileDto updateDetails(String userId, Integer yearsOfExperience, String specialization, String farmSize,
+                        String productionVolume, String certification, String workingHours);
 
-    FarmerProfileDto updateGallery(String userId, List<MultipartFile> images);
+        FarmerProfileDto updateAddress(String userId, String farmAddress, String iinBin, String bankName,
+                        String ibanNumber);
 
-    FarmerProfileDto updateDocuments(String userId, MultipartFile regCertificate, MultipartFile idDocument,
-            List<MultipartFile> qualityDocs);
+        FarmerProfileDto updateGallery(String userId, List<MultipartFile> images);
 
-    void deleteProfile(Long id);
+        FarmerProfileDto updateDocuments(String userId, MultipartFile regCertificate, MultipartFile idDocument,
+                        List<MultipartFile> qualityDocs);
+
+        void deleteProfile(Long id);
 }

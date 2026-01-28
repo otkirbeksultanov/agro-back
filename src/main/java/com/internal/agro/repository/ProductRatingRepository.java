@@ -14,6 +14,7 @@ import java.util.Optional;
 @Repository
 public interface ProductRatingRepository extends JpaRepository<ProductRating, Long> {
     List<ProductRating> findByProductId(Long productId);
+
     Optional<ProductRating> findByProductIdAndCustomerId(Long productId, Long customerId);
 
     boolean existsByProductIdAndCustomerId(Long productId, Long customerId);
@@ -23,4 +24,9 @@ public interface ProductRatingRepository extends JpaRepository<ProductRating, Lo
     Page<ProductRating> getProductRatingByCustomer(CustomerProfile customer, Pageable pageable);
 
     Integer countByProduct(Product product);
+
+    long countByProduct_Farmer_Id(Long farmerId);
+
+    @org.springframework.data.jpa.repository.Query("SELECT AVG(r.rating) FROM ProductRating r WHERE r.product.farmer.id = :farmerId")
+    Double getAverageRatingByFarmerId(Long farmerId);
 }

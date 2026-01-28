@@ -22,4 +22,6 @@ public class ProductListDto {
     private String sku;
     private Integer stockQuantity;
     private List<CategoryInfo> categories;
+    private String farmName;
+    private Long farmerId;
 }

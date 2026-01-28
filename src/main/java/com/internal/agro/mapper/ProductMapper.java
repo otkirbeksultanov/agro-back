@@ -18,97 +18,125 @@ import java.util.List;
 @Mapper(componentModel = "spring")
 public interface ProductMapper {
 
-    Product toEntity(CreateProductRequest request);
+        Product toEntity(CreateProductRequest request);
 
-    @Mapping(target = "categories", expression = "java(toCategoryInfoList(product.getCategories()))")
-    @Mapping(target = "imageUrls", expression = "java(toImageUrlList(product.getImages()))")
-    @Mapping(target = "farmerId", source = "farmer.id")
-    @Mapping(target = "farmerName", source = "farmer.farmName")
-    @Mapping(target = "createdAt", source = "createdAt")
-    @Mapping(target = "updatedAt", source = "updatedAt")
-    ProductResponse toResponse(Product product);
+        @Mapping(target = "categories", expression = "java(toCategoryInfoList(product.getCategories()))")
+        @Mapping(target = "imageUrls", expression = "java(toImageUrlList(product.getImages()))")
+        @Mapping(target = "farmerId", source = "farmer.id")
+        @Mapping(target = "farmerName", source = "farmer.farmName")
+        @Mapping(target = "createdAt", source = "createdAt")
+        @Mapping(target = "updatedAt", source = "updatedAt")
+        ProductResponse toResponse(Product product);
 
-    @Mapping(target = "status", source = "status")
-    void updateProductFromDto(UpdateProductRequest dto, @MappingTarget Product product);
+        @Mapping(target = "status", source = "status")
+        void updateProductFromDto(UpdateProductRequest dto, @MappingTarget Product product);
 
-    default List<CategoryInfo> toCategoryInfoList(List<Category> categories) {
-        if (categories == null) return List.of();
-        return categories.stream()
-                .map(cat -> new CategoryInfo(
-                        cat.getId(),
-                        cat.getName(),
-                        cat.getParentCategory() != null ? cat.getParentCategory().getId() : null
-                ))
-                .toList();
-    }
+        default List<CategoryInfo> toCategoryInfoList(List<Category> categories) {
+                if (categories == null)
+                        return List.of();
+                return categories.stream()
+                                .map(cat -> new CategoryInfo(
+                                                cat.getId(),
+                                                cat.getName(),
+                                                cat.getParentCategory() != null ? cat.getParentCategory().getId()
+                                                                : null))
+                                .toList();
+        }
 
-    default List<String> toImageUrlList(List<ProductImage> images) {
-        if (images == null) return List.of();
-        return images.stream()
-                .map(ProductImage::getUrl)
-                .toList();
-    }
+        default List<String> toImageUrlList(List<ProductImage> images) {
+                if (images == null)
+                        return List.of();
+                return images.stream()
+                                .map(ProductImage::getUrl)
+                                .toList();
+        }
 
-    default ProductListDto toProductListDto(Product product) {
-        if (product == null) return null;
+        default ProductListDto toProductListDto(Product product) {
+                if (product == null)
+                        return null;
 
-        String mainImageUrl = product.getImages().stream()
-                .filter(ProductImage::getIsPrimary)
-                .findFirst()
-                .map(ProductImage::getUrl)
-                .orElse(null);
+                String mainImageUrl = product.getImages().stream()
+                                .filter(ProductImage::getIsPrimary)
+                                .findFirst()
+                                .map(ProductImage::getUrl)
+                                .orElse(null);
 
-        return ProductListDto.builder()
-                .id(product.getId())
-                .title(product.getTitle())
-                .price(product.getPrice())
-                .mainImage(mainImageUrl)
-                .finalPrice(product.getFinalPrice() != null ? product.getFinalPrice() : product.getPrice())
-                .slug(product.getSlug())
-                .sku(product.getSku())
-                .categories(toCategoryInfoList(product.getCategories()))
-                .stockQuantity(product.getStockQuantity())
-                .unit(product.getUnit())
-                .averageRating(product.getAverageRating())
-                .build();
-    }
+                return ProductListDto.builder()
+                                .id(product.getId())
+                                .title(product.getTitle())
+                                .price(product.getPrice())
+                                .mainImage(mainImageUrl)
+                                .finalPrice(product.getFinalPrice() != null ? product.getFinalPrice()
+                                                : product.getPrice())
+                                .slug(product.getSlug())
+                                .sku(product.getSku())
+                                .categories(toCategoryInfoList(product.getCategories()))
+                                .stockQuantity(product.getStockQuantity())
+                                .unit(product.getUnit())
+                                .averageRating(product.getAverageRating())
+                                .farmName(product.getFarmer() != null ? product.getFarmer().getFarmName() : null)
+                                .farmerId(product.getFarmer() != null ? product.getFarmer().getId() : null)
+                                .build();
+        }
 
-    default List<ProductListDto> toProductListDtoList(List<Product> products) {
-        if (products == null) return List.of();
-        return products.stream()
-                .map(this::toProductListDto)
-                .toList();
-    }
+        default List<ProductListDto> toProductListDtoList(List<Product> products) {
+                if (products == null)
+                        return List.of();
+                return products.stream()
+                                .map(this::toProductListDto)
+                                .toList();
+        }
 
-    @Mapping(target = "images", expression = "java(toImageUrlList(product.getImages()))")
-    @Mapping(target = "averageRating", expression = "java(product.getAverageRating())")
-    @Mapping(target = "attributes", expression = "java(toAttributeDtoList(product.getAttributes()))")
-    @Mapping(target = "categories", expression = "java(toCategoryInfoList(product.getCategories()))")
-    @Mapping(target = "slug", source = "slug")
-    @Mapping(target = "productFarmer", expression = "java(toFarmerProfileDto(product.getFarmer()))")
-    ProductDetailDto toDetailDto(Product product);
+        @Mapping(target = "images", expression = "java(toImageUrlList(product.getImages()))")
+        @Mapping(target = "averageRating", expression = "java(product.getAverageRating())")
+        @Mapping(target = "attributes", expression = "java(toAttributeDtoList(product.getAttributes()))")
+        @Mapping(target = "categories", expression = "java(toCategoryInfoList(product.getCategories()))")
+        @Mapping(target = "slug", source = "slug")
+        @Mapping(target = "productFarmer", expression = "java(toFarmerProfileDto(product.getFarmer()))")
+        ProductDetailDto toDetailDto(Product product);
 
-    default List<ProductAttributeDto> toAttributeDtoList(List<ProductAttribute> attributes) {
-        if (attributes == null) return List.of();
-        return attributes.stream()
-                .map(attr -> new ProductAttributeDto(
-                        attr.getAttributeDefinition() != null ? attr.getAttributeDefinition().getName() : null,
-                        attr.getValue(),
-                        attr.getAttributeDefinition() != null ? attr.getAttributeDefinition().getUnit() : null
-                ))
-                .toList();
-    }
+        default List<ProductAttributeDto> toAttributeDtoList(List<ProductAttribute> attributes) {
+                if (attributes == null)
+                        return List.of();
+                return attributes.stream()
+                                .map(attr -> new ProductAttributeDto(
+                                                attr.getAttributeDefinition() != null
+                                                                ? attr.getAttributeDefinition().getName()
+                                                                : null,
+                                                attr.getValue(),
+                                                attr.getAttributeDefinition() != null
+                                                                ? attr.getAttributeDefinition().getUnit()
+                                                                : null))
+                                .toList();
+        }
 
-    default FarmerProfileDto toFarmerProfileDto(FarmerProfile farmer) {
-        if (farmer == null) return null;
+        default FarmerProfileDto toFarmerProfileDto(FarmerProfile farmer) {
+                if (farmer == null)
+                        return null;
 
-        return FarmerProfileDto.builder()
-                .id(farmer.getId())
-                .farmName(farmer.getFarmName())
-                .contactPhone(farmer.getContactPhone())
-                .contactEmail(farmer.getContactEmail())
-                .farmAddress(farmer.getFarmAddress())
-                .avatarUrl(farmer.getAvatarUrl())
-                .build();
-    }
+                java.time.format.DateTimeFormatter formatter = java.time.format.DateTimeFormatter
+                                .ofPattern("MMMM yyyy");
+                String memberSince = farmer.getCreatedAt() != null ? farmer.getCreatedAt().format(formatter)
+                                : "неизвестно";
+
+                return FarmerProfileDto.builder()
+                                .id(farmer.getId())
+                                .farmName(farmer.getFarmName())
+                                .contactPhone(farmer.getContactPhone())
+                                .contactEmail(farmer.getContactEmail())
+                                .farmAddress(farmer.getFarmAddress())
+                                .avatarUrl(farmer.getAvatarUrl())
+                                .description(farmer.getDescription())
+                                .facebook(farmer.getFacebook())
+                                .instagram(farmer.getInstagram())
+                                .twitter(farmer.getTwitter())
+                                .linkedin(farmer.getLinkedin())
+                                .yearsOfExperience(farmer.getYearsOfExperience())
+                                .specialization(farmer.getSpecialization())
+                                .farmSize(farmer.getFarmSize())
+                                .gallery(farmer.getGallery() != null ? List.of(farmer.getGallery().split(","))
+                                                : List.of())
+                                .memberSince(memberSince)
+                                .build();
+        }
 }

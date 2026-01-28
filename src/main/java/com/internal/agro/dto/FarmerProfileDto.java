@@ -64,4 +64,10 @@ public class FarmerProfileDto {
     private String certification;
     private String workingHours;
     private List<String> gallery;
+
+    private Long followersCount;
+    private Long reviewsCount;
+    private Long productsCount;
+    private Double rating;
+    private String memberSince;
 }

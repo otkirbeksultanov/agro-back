@@ -29,6 +29,11 @@ public class FarmerController {
         return ResponseEntity.ok(farmerProfileDto);
     }
 
+    @GetMapping("/{id}")
+    public ResponseEntity<FarmerProfileDto> getFarmerProfileById(@PathVariable Long id) {
+        return ResponseEntity.ok(farmerService.getProfileById(id));
+    }
+
     @PostMapping(consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
     public ResponseEntity<FarmerProfileDto> createProfile(
             @RequestPart("data") FarmerProfileDto dto,
