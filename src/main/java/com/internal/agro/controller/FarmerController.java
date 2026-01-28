@@ -87,6 +87,16 @@ public class FarmerController {
         return ResponseEntity.ok(updated);
     }
 
+    @PatchMapping(value = "/documents", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
+    public ResponseEntity<FarmerProfileDto> updateDocuments(
+            @RequestPart(value = "regCertificate", required = false) MultipartFile regCertificate,
+            @RequestPart(value = "idDocument", required = false) MultipartFile idDocument,
+            @RequestPart(value = "qualityDocs", required = false) List<MultipartFile> qualityDocs) {
+        String userId = securityUtils.getCurrentUserId();
+        FarmerProfileDto updated = farmerService.updateDocuments(userId, regCertificate, idDocument, qualityDocs);
+        return ResponseEntity.ok(updated);
+    }
+
     @PostMapping(value = "/gallery", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
     public ResponseEntity<FarmerProfileDto> updateGallery(@RequestPart("images") List<MultipartFile> images) {
         String userId = securityUtils.getCurrentUserId();

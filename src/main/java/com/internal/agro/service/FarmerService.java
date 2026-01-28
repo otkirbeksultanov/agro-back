@@ -22,5 +22,8 @@ public interface FarmerService {
 
     FarmerProfileDto updateGallery(String userId, List<MultipartFile> images);
 
+    FarmerProfileDto updateDocuments(String userId, MultipartFile regCertificate, MultipartFile idDocument,
+            List<MultipartFile> qualityDocs);
+
     void deleteProfile(Long id);
 }

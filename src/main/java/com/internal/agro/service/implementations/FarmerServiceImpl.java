@@ -180,6 +180,40 @@ public class FarmerServiceImpl implements FarmerService {
     }
 
     @Override
+    public FarmerProfileDto updateDocuments(String userId, MultipartFile regCertificate, MultipartFile idDocument,
+            List<MultipartFile> qualityDocs) {
+        FarmerProfile entity = farmerProfileRepository.findByUserId(userId)
+                .orElseThrow(() -> new EntityNotFoundException("Profile not found"));
+
+        if (regCertificate != null && !regCertificate.isEmpty()) {
+            String url = minioService.uploadFile(regCertificate, "farmer-reg-certificate");
+            entity.setRegCertificatePath(url);
+        }
+
+        if (idDocument != null && !idDocument.isEmpty()) {
+            String url = minioService.uploadFile(idDocument, "farmer-id-documents");
+            entity.setIdDocumentPath(url);
+        }
+
+        if (qualityDocs != null && !qualityDocs.isEmpty()) {
+            List<String> urls = qualityDocs.stream()
+                    .map(file -> minioService.uploadFile(file, "farmer-quality-docs"))
+                    .toList();
+
+            String existingDocs = entity.getQualityDocsPath();
+            String newDocs;
+            if (existingDocs == null || existingDocs.isEmpty()) {
+                newDocs = urls.stream().collect(Collectors.joining(","));
+            } else {
+                newDocs = existingDocs + "," + urls.stream().collect(Collectors.joining(","));
+            }
+            entity.setQualityDocsPath(newDocs);
+        }
+
+        return farmerProfileMapper.toDto(farmerProfileRepository.save(entity));
+    }
+
+    @Override
     public void deleteProfile(Long id) {
         farmerProfileRepository.deleteById(id);
     }
