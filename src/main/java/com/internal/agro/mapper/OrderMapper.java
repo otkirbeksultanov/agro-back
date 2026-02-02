@@ -12,6 +12,7 @@ import com.internal.agro.response.order.SubOrderResponse;
 import org.mapstruct.*;
 
 import java.util.List;
+
 @Mapper(componentModel = "spring")
 public interface OrderMapper {
 
@@ -24,7 +25,45 @@ public interface OrderMapper {
 
     @Mapping(target = "subOrders", source = "subOrders")
     @Mapping(target = "history", source = "history")
+    @Mapping(target = "deliveryAddress", expression = "java(formatAddress(order.getShippingAddress()))")
+    @Mapping(target = "deliveryPrice", expression = "java(calculateTotalDeliveryPrice(order))")
     OrderResponse toResponse(Order order);
+
+    default String formatAddress(com.internal.agro.entity.customer.Address address) {
+        if (address == null)
+            return null;
+        // Use fullAddress if available, otherwise build from parts
+        if (address.getFullAddress() != null && !address.getFullAddress().isEmpty()) {
+            return address.getFullAddress();
+        }
+        StringBuilder sb = new StringBuilder();
+        if (address.getCity() != null)
+            sb.append(address.getCity());
+        if (address.getStreet() != null) {
+            if (sb.length() > 0)
+                sb.append(", ");
+            sb.append(address.getStreet());
+        }
+        if (address.getHouse() != null) {
+            if (sb.length() > 0)
+                sb.append(" ");
+            sb.append(address.getHouse());
+        }
+        if (address.getApartment() != null) {
+            if (sb.length() > 0)
+                sb.append(", кв. ");
+            sb.append(address.getApartment());
+        }
+        return sb.length() > 0 ? sb.toString() : null;
+    }
+
+    default Double calculateTotalDeliveryPrice(Order order) {
+        if (order.getSubOrders() == null || order.getSubOrders().isEmpty())
+            return 0.0;
+        return order.getSubOrders().stream()
+                .mapToDouble(so -> so.getDeliveryPrice() != null ? so.getDeliveryPrice() : 0.0)
+                .sum();
+    }
 
     List<OrderResponse> toResponseList(List<Order> orders);
 
@@ -43,5 +82,6 @@ public interface OrderMapper {
     List<SubOrderResponse> toSubOrderResponseList(List<SubOrder> subOrders);
 
     OrderHistoryResponse toHistoryResponse(OrderHistory entity);
+
     List<OrderHistoryResponse> toHistoryResponseList(List<OrderHistory> history);
 }

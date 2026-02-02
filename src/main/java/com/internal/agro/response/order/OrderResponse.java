@@ -1,6 +1,5 @@
 package com.internal.agro.response.order;
 
-import com.internal.agro.dto.FarmerProfileDto;
 import com.internal.agro.entity.order.PaymentMethod;
 import com.internal.agro.entity.order.PaymentStatus;
 import lombok.Data;
@@ -18,6 +17,10 @@ public class OrderResponse {
 
     private PaymentMethod paymentMethod;
     private PaymentStatus paymentStatus;
+
+    // Delivery info
+    private String deliveryAddress;
+    private Double deliveryPrice;
 
     private List<OrderHistoryResponse> history;
     private List<SubOrderResponse> subOrders;

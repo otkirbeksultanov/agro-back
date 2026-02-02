@@ -438,12 +438,47 @@ public class OrderServiceImpl implements OrderService {
 
     private void checkAndUpdateMainOrderStatus(Order order) {
         List<SubOrder> allSubOrders = subOrderRepository.findAllByOrder(order);
-        boolean allDelivered = allSubOrders.stream()
-                .allMatch(so -> so.getStatus() == OrderStatus.DELIVERED || so.getStatus() == OrderStatus.COMPLETED);
+        if (allSubOrders.isEmpty())
+            return;
 
-        if (allDelivered && order.getStatus() != OrderStatus.DELIVERED && order.getStatus() != OrderStatus.COMPLETED) {
+        // If only one suborder, sync status exactly
+        if (allSubOrders.size() == 1 && order.getStatus() != OrderStatus.CANCELLED) {
+            OrderStatus subStatus = allSubOrders.get(0).getStatus();
+            if (order.getStatus() != subStatus) {
+                order.setStatus(subStatus);
+                orderRepository.save(order);
+            }
+            return;
+        }
+
+        // Logic for multiple suborders
+        boolean allDeliveredOrCompleted = allSubOrders.stream()
+                .allMatch(so -> so.getStatus() == OrderStatus.DELIVERED || so.getStatus() == OrderStatus.COMPLETED
+                        || so.getStatus() == OrderStatus.CANCELLED);
+
+        // Count active suborders (not cancelled)
+        long activeCount = allSubOrders.stream().filter(so -> so.getStatus() != OrderStatus.CANCELLED).count();
+        if (activeCount == 0 && order.getStatus() != OrderStatus.CANCELLED) {
+            order.setStatus(OrderStatus.CANCELLED);
+            orderRepository.save(order);
+            return;
+        }
+
+        if (allDeliveredOrCompleted && order.getStatus() != OrderStatus.DELIVERED
+                && order.getStatus() != OrderStatus.COMPLETED) {
             order.setStatus(OrderStatus.DELIVERED);
             orderRepository.save(order);
+        } else if (order.getStatus() == OrderStatus.CREATED) {
+            // If any suborder started processing, move main order to PROCESSING
+            boolean anyProcessing = allSubOrders.stream()
+                    .anyMatch(so -> so.getStatus() == OrderStatus.PROCESSING ||
+                            so.getStatus() == OrderStatus.SHIPPED ||
+                            so.getStatus() == OrderStatus.IN_SORTING_CENTER ||
+                            so.getStatus() == OrderStatus.IN_TRANSIT);
+            if (anyProcessing) {
+                order.setStatus(OrderStatus.PROCESSING);
+                orderRepository.save(order);
+            }
         }
     }
 
