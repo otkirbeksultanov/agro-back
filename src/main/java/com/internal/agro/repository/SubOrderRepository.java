@@ -78,4 +78,6 @@ public interface SubOrderRepository extends JpaRepository<SubOrder, Long> {
                         @Param("farmerId") Long farmerId,
                         @Param("start") LocalDateTime start,
                         @Param("end") LocalDateTime end);
+
+        List<SubOrder> findByStatus(com.internal.agro.entity.order.OrderStatus status);
 }

@@ -76,7 +76,7 @@ public class OrderServiceImpl implements OrderService {
                 .shippingAddress(address)
                 .paymentMethod(request.getPaymentMethod())
                 .status(OrderStatus.CREATED)
-                .paymentStatus(PaymentStatus.PENDING)
+                .paymentStatus(PaymentStatus.ESCROWED) // Money held in marketplace
                 .comment(request.getComment())
                 .build();
         orderRepository.save(order);
@@ -313,46 +313,104 @@ public class OrderServiceImpl implements OrderService {
         SubOrder subOrder = subOrderRepository.findById(subOrderId)
                 .orElseThrow(() -> new RuntimeException("Sub order not found"));
 
-        org.springframework.security.core.Authentication auth = org.springframework.security.core.context.SecurityContextHolder
-                .getContext().getAuthentication();
-        boolean isAdmin = auth.getAuthorities().stream()
-                .anyMatch(a -> a.getAuthority().equals("ROLE_ADMIN") || a.getAuthority().equals("ROLE_MANAGER"));
-
-        FarmerProfile currentFarmer = null;
-        try {
-            currentFarmer = securityUtils.getCurrentFarmer();
-        } catch (Exception ignored) {
-        }
-
-        boolean isFarmer = currentFarmer != null && subOrder.getFarmer().equals(currentFarmer);
-
-        if (!isFarmer && !isAdmin) {
-            throw new BusinessException("Not authorized");
-        }
-
+        OrderStatus currentStatus = subOrder.getStatus();
         OrderStatus newStatus = OrderStatus.valueOf(status.toUpperCase());
 
-        // Sorting Center Logic: If in sorting center, only admin can manage further
-        if (Boolean.TRUE.equals(subOrder.getIsHubDelivery())) {
-            if (subOrder.getStatus() == OrderStatus.IN_SORTING_CENTER && isFarmer) {
-                // Farmer is blocked once order reaches sorting center
-                if (newStatus != OrderStatus.IN_SORTING_CENTER) {
-                    throw new BusinessException("Order is in sorting center, you can't manage it anymore");
-                }
+        // Don't allow changes to final statuses
+        if (OrderStatusTransition.isFinalStatus(currentStatus)) {
+            throw new BusinessException("Cannot change status of completed or cancelled order");
+        }
+
+        // Determine current user's role
+        org.springframework.security.core.Authentication auth = org.springframework.security.core.context.SecurityContextHolder
+                .getContext().getAuthentication();
+
+        java.util.Collection<String> authorities = auth.getAuthorities().stream()
+                .map(a -> a.getAuthority())
+                .collect(Collectors.toSet());
+
+        OrderStatusTransition.Role role = OrderStatusTransition.getRoleFromAuthorities(authorities);
+
+        // If farmer, additionally verify ownership
+        if (role == OrderStatusTransition.Role.FARMER) {
+            FarmerProfile currentFarmer = null;
+            try {
+                currentFarmer = securityUtils.getCurrentFarmer();
+            } catch (Exception ignored) {
             }
 
-            if (subOrder.getStatus() == OrderStatus.IN_SORTING_CENTER && isFarmer) {
-                if (newStatus != OrderStatus.IN_SORTING_CENTER) {
-                    throw new BusinessException("Order is managed by Marketplace sorting center now");
-                }
+            if (currentFarmer == null || !subOrder.getFarmer().equals(currentFarmer)) {
+                throw new BusinessException("Not authorized to update this order");
             }
         }
 
+        // Validate the transition
+        if (role == null) {
+            throw new BusinessException("Unknown role, cannot update status");
+        }
+
+        if (!OrderStatusTransition.canTransition(currentStatus, newStatus, role)) {
+            throw new BusinessException(
+                    String.format("Role %s cannot transition from %s to %s", role, currentStatus, newStatus));
+        }
+
+        // For hub delivery: verify farmer cannot change after SHIPPED
+        if (Boolean.TRUE.equals(subOrder.getIsHubDelivery()) &&
+                role == OrderStatusTransition.Role.FARMER &&
+                (currentStatus == OrderStatus.IN_SORTING_CENTER ||
+                        currentStatus == OrderStatus.IN_TRANSIT ||
+                        currentStatus == OrderStatus.DELIVERED)) {
+            throw new BusinessException("Order is managed by Marketplace sorting center now");
+        }
+
+        // Apply the status change
         subOrder.setStatus(newStatus);
         subOrderRepository.save(subOrder);
 
-        // Optional: Update main order status if all suborders are DELIVERED/COMPLETED
+        // Trigger payout if transitioning to COMPLETED
+        if (OrderStatusTransition.shouldTriggerPayout(currentStatus, newStatus)) {
+            triggerPayoutForSubOrder(subOrder);
+        }
+
+        // Update main order status if needed
         checkAndUpdateMainOrderStatus(subOrder.getOrder());
+    }
+
+    /**
+     * Trigger payout to farmer when order is completed.
+     */
+    private void triggerPayoutForSubOrder(SubOrder subOrder) {
+        FarmerProfile farmer = subOrder.getFarmer();
+        double amount = subOrder.getTotalAmount();
+        double commission = amount * 0.10; // 10% commission
+        double farmerAmount = amount - commission;
+
+        // Move money from Marketplace to Farmer (Marketplace keeps commission)
+        MarketplaceBalance mb = marketplaceBalanceRepository.findById(1L).orElseThrow();
+        mb.setBalance(mb.getBalance() - farmerAmount);
+        marketplaceBalanceRepository.save(mb);
+
+        depositToFarmer(farmer, farmerAmount);
+
+        transactionLogRepository.save(TransactionLog.builder()
+                .farmer(farmer)
+                .amount(farmerAmount)
+                .commission(commission)
+                .type("PAYMENT_TO_FARMER")
+                .orderId(subOrder.getOrder().getId())
+                .createdAt(LocalDateTime.now())
+                .build());
+
+        // Update payment status on main order if all suborders are completed
+        Order order = subOrder.getOrder();
+        List<SubOrder> allSubOrders = subOrderRepository.findAllByOrder(order);
+        boolean allCompleted = allSubOrders.stream()
+                .allMatch(so -> so.getStatus() == OrderStatus.COMPLETED);
+
+        if (allCompleted) {
+            order.setPaymentStatus(PaymentStatus.RELEASED_TO_FARMER);
+            orderRepository.save(order);
+        }
     }
 
     private void checkAndUpdateMainOrderStatus(Order order) {
