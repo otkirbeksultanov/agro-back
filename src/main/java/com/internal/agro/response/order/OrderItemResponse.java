@@ -1,5 +1,6 @@
 package com.internal.agro.response.order;
 
+import com.internal.agro.entity.product.UnitType;
 import lombok.Builder;
 import lombok.Data;
 
@@ -13,7 +14,7 @@ public class OrderItemResponse {
     private Long farmerId;
     private String farmerName;
     private Integer quantity;
-    private String unitType;
+    private UnitType unitType;
     private Double priceAtOrder;
     private Double subtotal;
 }
