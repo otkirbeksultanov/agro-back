@@ -39,8 +39,7 @@ public class ProductFactory {
                         .collect(Collectors.toMap(
                                 entry -> entry.get("key"),
                                 entry -> entry.get("value"),
-                                (a, b) -> b
-                        ));
+                                (a, b) -> b));
                 additionalInfoJson = new ObjectMapper().writeValueAsString(infoMap);
             }
         } catch (Exception e) {
@@ -60,6 +59,8 @@ public class ProductFactory {
                 .sku(request.getSku())
                 .barcode(request.getBarcode())
                 .status(request.getStatus())
+                .isPerishable(
+                        request.getLogistics() != null && Boolean.TRUE.equals(request.getLogistics().getIsPerishable()))
                 .viewsCount(0)
                 .ordersCount(0)
                 .slug(slugUtil.toUniqueSlug(baseTitle))

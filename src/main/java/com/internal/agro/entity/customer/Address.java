@@ -42,6 +42,6 @@ public class Address {
     private boolean isDefault = false;
 
     @ManyToOne(fetch = FetchType.LAZY)
-    @JoinColumn(name = "customer_profile_id", nullable = false)
+    @JoinColumn(name = "customer_profile_id", nullable = true)
     private CustomerProfile customerProfile;
 }

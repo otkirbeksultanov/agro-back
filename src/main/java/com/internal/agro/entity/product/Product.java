@@ -14,8 +14,8 @@ import java.util.List;
 
 @Entity
 @Table(name = "products", uniqueConstraints = {
-        @UniqueConstraint(columnNames = {"sku"}),
-        @UniqueConstraint(columnNames = {"barcode"})
+        @UniqueConstraint(columnNames = { "sku" }),
+        @UniqueConstraint(columnNames = { "barcode" })
 })
 @Getter
 @Setter
@@ -47,6 +47,9 @@ public class Product extends Auditable {
     @Builder.Default
     private Boolean isActive = true;
 
+    @Builder.Default
+    private Boolean isPerishable = false;
+
     @Enumerated(EnumType.STRING)
     private ProductStatus status = ProductStatus.DRAFT;
 
@@ -73,11 +76,7 @@ public class Product extends Auditable {
     private FarmerProfile farmer;
 
     @ManyToMany
-    @JoinTable(
-            name = "product_categories",
-            joinColumns = @JoinColumn(name = "product_id"),
-            inverseJoinColumns = @JoinColumn(name = "category_id")
-    )
+    @JoinTable(name = "product_categories", joinColumns = @JoinColumn(name = "product_id"), inverseJoinColumns = @JoinColumn(name = "category_id"))
     private List<Category> categories = new ArrayList<>();
 
     @OneToMany(mappedBy = "product", cascade = CascadeType.ALL, orphanRemoval = true)

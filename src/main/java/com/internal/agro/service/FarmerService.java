@@ -21,7 +21,7 @@ public interface FarmerService {
                         String productionVolume, String certification, String workingHours);
 
         FarmerProfileDto updateAddress(String userId, String farmAddress, String iinBin, String bankName,
-                        String ibanNumber);
+                        String ibanNumber, String latitude, String longitude);
 
         FarmerProfileDto updateGallery(String userId, List<MultipartFile> images);
 

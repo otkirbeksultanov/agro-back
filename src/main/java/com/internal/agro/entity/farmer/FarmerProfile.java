@@ -42,6 +42,10 @@ public class FarmerProfile extends Auditable {
     @Column(name = "farm_address", nullable = false)
     private String farmAddress;
 
+    @OneToOne(cascade = CascadeType.ALL)
+    @JoinColumn(name = "address_id")
+    private com.internal.agro.entity.customer.Address address;
+
     @Column(name = "bank_name")
     private String bankName;
 

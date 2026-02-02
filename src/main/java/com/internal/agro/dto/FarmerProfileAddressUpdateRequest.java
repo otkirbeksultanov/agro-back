@@ -8,4 +8,6 @@ public class FarmerProfileAddressUpdateRequest {
     private String iinBin;
     private String bankName;
     private String ibanNumber;
+    private String latitude;
+    private String longitude;
 }

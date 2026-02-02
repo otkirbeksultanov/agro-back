@@ -88,7 +88,8 @@ public class FarmerController {
     public ResponseEntity<FarmerProfileDto> updateAddress(@RequestBody FarmerProfileAddressUpdateRequest req) {
         String userId = securityUtils.getCurrentUserId();
         FarmerProfileDto updated = farmerService.updateAddress(
-                userId, req.getFarmAddress(), req.getIinBin(), req.getBankName(), req.getIbanNumber());
+                userId, req.getFarmAddress(), req.getIinBin(), req.getBankName(), req.getIbanNumber(),
+                req.getLatitude(), req.getLongitude());
         return ResponseEntity.ok(updated);
     }
 

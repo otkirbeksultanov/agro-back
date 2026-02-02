@@ -22,6 +22,7 @@ import com.internal.agro.response.order.OrderResponse;
 import com.internal.agro.response.order.OrderStatsResponse;
 import com.internal.agro.response.order.SubOrderResponse;
 import com.internal.agro.service.OrderService;
+import com.internal.agro.util.DistanceUtils;
 import com.internal.agro.util.FarmerSettingsFacade;
 import com.internal.agro.util.SecurityUtils;
 import lombok.RequiredArgsConstructor;
@@ -90,12 +91,38 @@ public class OrderServiceImpl implements OrderService {
             FarmerProfile farmer = entry.getKey();
             List<CartItem> farmerItems = entry.getValue();
 
+            boolean hasPerishable = farmerItems.stream()
+                    .anyMatch(i -> Boolean.TRUE.equals(i.getProduct().getIsPerishable()));
+
+            boolean isHubDelivery = false;
+
+            if (hasPerishable) {
+                // If has perishable items, check distance
+                if (farmer.getAddress() != null && address.getLatitude() != null && address.getLongitude() != null
+                        && farmer.getAddress().getLatitude() != null && farmer.getAddress().getLongitude() != null) {
+
+                    double dist = DistanceUtils.calculateDistance(
+                            Double.parseDouble(farmer.getAddress().getLatitude()),
+                            Double.parseDouble(farmer.getAddress().getLongitude()),
+                            Double.parseDouble(address.getLatitude()),
+                            Double.parseDouble(address.getLongitude()));
+
+                    if (dist > 30.0) {
+                        isHubDelivery = true;
+                    }
+                } else {
+                    isHubDelivery = true;
+                }
+            } else {
+                isHubDelivery = farmerSettingsFacade.canDeliverViaHub(farmer.getId());
+            }
+
             SubOrder subOrder = SubOrder.builder()
                     .order(order)
                     .farmer(farmer)
                     .status(OrderStatus.CREATED)
                     .deliveryType(null)
-                    .isHubDelivery(farmerSettingsFacade.canDeliverViaHub(farmer.getId()))
+                    .isHubDelivery(isHubDelivery)
                     .build();
 
             if (subOrder.getItems() == null) {
