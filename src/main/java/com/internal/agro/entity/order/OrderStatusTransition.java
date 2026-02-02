@@ -92,42 +92,60 @@ public class OrderStatusTransition {
     }
 
     /**
-     * Determine role from Spring Security authorities.
-     * Priority: ADMIN > COURIER > FARMER > CUSTOMER
-     * This ensures users with multiple roles get the most privileged role for order
-     * management.
+     * Check if ANY of the user's roles can transition from one status to another.
+     * This allows users with multiple roles (e.g., FARMER+ADMIN+CUSTOMER) to use
+     * any of their roles' permissions.
      */
-    public static Role getRoleFromAuthorities(Collection<String> authorities) {
-        boolean isAdmin = false;
-        boolean isCourier = false;
-        boolean isFarmer = false;
-        boolean isCustomer = false;
+    public static boolean canTransitionWithAnyRole(OrderStatus from, OrderStatus to, Set<Role> roles) {
+        for (Role role : roles) {
+            if (canTransition(from, to, role)) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    /**
+     * Get ALL roles from Spring Security authorities.
+     * Returns a set of all roles the user has.
+     */
+    public static Set<Role> getRolesFromAuthorities(Collection<String> authorities) {
+        Set<Role> roles = new HashSet<>();
 
         for (String auth : authorities) {
             if (auth.equals("ROLE_ADMIN") || auth.equals("ROLE_SUPER_ADMIN") || auth.equals("ROLE_MANAGER")) {
-                isAdmin = true;
+                roles.add(Role.ADMIN);
             }
             if (auth.equals("ROLE_DELIVER") || auth.equals("ROLE_COURIER")) {
-                isCourier = true;
+                roles.add(Role.COURIER);
             }
             if (auth.equals("ROLE_FARMER")) {
-                isFarmer = true;
+                roles.add(Role.FARMER);
             }
             if (auth.equals("ROLE_CUSTOMER")) {
-                isCustomer = true;
+                roles.add(Role.CUSTOMER);
             }
         }
 
-        // Return highest priority role
-        if (isAdmin)
-            return Role.ADMIN;
-        if (isCourier)
-            return Role.COURIER;
-        if (isFarmer)
-            return Role.FARMER;
-        if (isCustomer)
-            return Role.CUSTOMER;
+        return roles;
+    }
 
+    /**
+     * @deprecated Use getRolesFromAuthorities instead
+     *             Kept for backwards compatibility, returns first matching role.
+     */
+    @Deprecated
+    public static Role getRoleFromAuthorities(Collection<String> authorities) {
+        Set<Role> roles = getRolesFromAuthorities(authorities);
+        // Return in priority order for backwards compat
+        if (roles.contains(Role.ADMIN))
+            return Role.ADMIN;
+        if (roles.contains(Role.COURIER))
+            return Role.COURIER;
+        if (roles.contains(Role.FARMER))
+            return Role.FARMER;
+        if (roles.contains(Role.CUSTOMER))
+            return Role.CUSTOMER;
         return null;
     }
 

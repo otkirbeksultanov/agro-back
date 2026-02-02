@@ -339,7 +339,7 @@ public class OrderServiceImpl implements OrderService {
             throw new BusinessException("Cannot change status of completed or cancelled order");
         }
 
-        // Determine current user's role
+        // Determine current user's roles (ALL of them)
         org.springframework.security.core.Authentication auth = org.springframework.security.core.context.SecurityContextHolder
                 .getContext().getAuthentication();
 
@@ -347,34 +347,39 @@ public class OrderServiceImpl implements OrderService {
                 .map(a -> a.getAuthority())
                 .collect(Collectors.toSet());
 
-        OrderStatusTransition.Role role = OrderStatusTransition.getRoleFromAuthorities(authorities);
+        java.util.Set<OrderStatusTransition.Role> roles = OrderStatusTransition.getRolesFromAuthorities(authorities);
 
-        // If farmer, additionally verify ownership
-        if (role == OrderStatusTransition.Role.FARMER) {
+        // If user has FARMER role and this is farmer's order, verify ownership
+        if (roles.contains(OrderStatusTransition.Role.FARMER)) {
             FarmerProfile currentFarmer = null;
             try {
                 currentFarmer = securityUtils.getCurrentFarmer();
             } catch (Exception ignored) {
             }
 
-            if (currentFarmer == null || !subOrder.getFarmer().equals(currentFarmer)) {
-                throw new BusinessException("Not authorized to update this order");
+            // Only enforce ownership check if user is trying to use FARMER role
+            // (transition that requires FARMER permission)
+            boolean transitionNeedsFarmer = OrderStatusTransition.canTransition(currentStatus, newStatus,
+                    OrderStatusTransition.Role.FARMER);
+            if (transitionNeedsFarmer && (currentFarmer == null || !subOrder.getFarmer().equals(currentFarmer))) {
+                throw new BusinessException("Not authorized to update this order - not the farmer owner");
             }
         }
 
-        // Validate the transition
-        if (role == null) {
+        // Validate the transition with ANY role
+        if (roles.isEmpty()) {
             throw new BusinessException("Unknown role, cannot update status");
         }
 
-        if (!OrderStatusTransition.canTransition(currentStatus, newStatus, role)) {
+        if (!OrderStatusTransition.canTransitionWithAnyRole(currentStatus, newStatus, roles)) {
             throw new BusinessException(
-                    String.format("Role %s cannot transition from %s to %s", role, currentStatus, newStatus));
+                    String.format("Your roles %s cannot transition from %s to %s", roles, currentStatus, newStatus));
         }
 
         // For hub delivery: verify farmer cannot change after SHIPPED
         if (Boolean.TRUE.equals(subOrder.getIsHubDelivery()) &&
-                role == OrderStatusTransition.Role.FARMER &&
+                roles.contains(OrderStatusTransition.Role.FARMER) &&
+                !roles.contains(OrderStatusTransition.Role.ADMIN) && // Admin can always override
                 (currentStatus == OrderStatus.IN_SORTING_CENTER ||
                         currentStatus == OrderStatus.IN_TRANSIT ||
                         currentStatus == OrderStatus.DELIVERED)) {
