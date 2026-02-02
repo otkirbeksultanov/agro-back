@@ -13,6 +13,7 @@ public class OrderItemResponse {
     private Long farmerId;
     private String farmerName;
     private Integer quantity;
+    private String unitType;
     private Double priceAtOrder;
     private Double subtotal;
 }

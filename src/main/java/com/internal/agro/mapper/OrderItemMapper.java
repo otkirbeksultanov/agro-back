@@ -15,6 +15,7 @@ public interface OrderItemMapper {
     @Mapping(target = "farmerId", source = "product.farmer.id")
     @Mapping(target = "farmerName", source = "product.farmer.farmName")
     @Mapping(target = "productImage", source = "product.mainImage")
+    @Mapping(target = "unitType", source = "product.unit")
     OrderItemResponse toResponse(OrderItem orderItem);
 
     List<OrderItemResponse> toResponseList(List<OrderItem> orderItems);

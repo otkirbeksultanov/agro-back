@@ -13,13 +13,14 @@ import org.mapstruct.MappingTarget;
 
 import java.util.List;
 
-@Mapper(componentModel = "spring", uses = {OrderItemMapper.class})
+@Mapper(componentModel = "spring", uses = { OrderItemMapper.class })
 public interface SubOrderMapper {
 
     @Mapping(target = "orderCreatedAt", source = "order.createdAt")
     @Mapping(target = "orderId", source = "order.id")
     @Mapping(target = "farmer", source = "farmer")
     @Mapping(target = "items", source = "items")
+    @Mapping(target = "customer", source = "order.customer")
     SubOrderResponse toResponse(SubOrder subOrder);
 
     List<SubOrderResponse> toResponseList(List<SubOrder> subOrders);
@@ -37,13 +38,6 @@ public interface SubOrderMapper {
                 .build();
     }
 
-    @AfterMapping
-    default void setCustomerInfo(SubOrder subOrder, @MappingTarget SubOrderResponse response) {
-        if (subOrder.getOrder() != null && subOrder.getOrder().getCustomer() != null) {
-            response.setCustomer(mapCustomerProfile(subOrder.getOrder().getCustomer()));
-        }
-    }
-
     default CustomerInfoDto mapCustomerProfile(CustomerProfile customer) {
         if (customer == null) {
             return null;
@@ -53,7 +47,7 @@ public interface SubOrderMapper {
                 customer.getFirstName(),
                 customer.getLastName(),
                 customer.getPhone(),
-                customer.getAvatarUrl()
-        );
+                customer.getEmail(),
+                customer.getAvatarUrl());
     }
 }
