@@ -145,8 +145,7 @@ public class OrderServiceImpl implements OrderService {
         response.setSubOrders(
                 subOrders.stream()
                         .map(orderMapper::toSubOrderResponse)
-                        .collect(Collectors.toList())
-        );
+                        .collect(Collectors.toList()));
 
         return response;
     }
@@ -187,50 +186,50 @@ public class OrderServiceImpl implements OrderService {
     @Transactional
     public void completeOrder(Long orderId) {
 
-//        Order order = orderRepository.findById(orderId)
-//                .orElseThrow(() -> new RuntimeException("Order not found"));
-//
-//        if (order.getPaymentStatus() != PaymentStatus.PAID)
-//            throw new RuntimeException("Order not paid");
-//
-//        if (order.getStatus() != OrderStatus.DELIVERED)
-//            throw new RuntimeException("Order must be delivered before completion");
-//
-//        FarmerProfile farmer = order.getFarmer();
-//        long farmerId = farmer.getId();
-//
-//        double commission = processCommission(order.getTotalAmount());
-//        double totalForFarmer = order.getTotalAmount() - commission;
-//
-//        boolean auto = farmerSettingsFacade.autoTransfer(farmerId);
-//        boolean keep = farmerSettingsFacade.keepBalance(farmerId);
-//
-//        if (auto) {
-//            String card = farmerSettingsFacade.getDefaultCard(farmerId);
-//            autoTransfer(farmer, totalForFarmer, card);
-//
-//            transactionLogRepository.save(TransactionLog.builder()
-//                    .farmer(farmer)
-//                    .amount(totalForFarmer)
-//                    .commission(commission)
-//                    .type("AUTO_TRANSFER")
-//                    .orderId(orderId)
-//                    .build());
-//
-//        } else {
-//            depositToFarmer(farmer, totalForFarmer);
-//
-//            transactionLogRepository.save(TransactionLog.builder()
-//                    .farmer(farmer)
-//                    .amount(totalForFarmer)
-//                    .commission(commission)
-//                    .type("BALANCE_DEPOSIT")
-//                    .orderId(orderId)
-//                    .build());
-//        }
-//
-//        order.setStatus(OrderStatus.COMPLETED);
-//        orderRepository.save(order);
+        // Order order = orderRepository.findById(orderId)
+        // .orElseThrow(() -> new RuntimeException("Order not found"));
+        //
+        // if (order.getPaymentStatus() != PaymentStatus.PAID)
+        // throw new RuntimeException("Order not paid");
+        //
+        // if (order.getStatus() != OrderStatus.DELIVERED)
+        // throw new RuntimeException("Order must be delivered before completion");
+        //
+        // FarmerProfile farmer = order.getFarmer();
+        // long farmerId = farmer.getId();
+        //
+        // double commission = processCommission(order.getTotalAmount());
+        // double totalForFarmer = order.getTotalAmount() - commission;
+        //
+        // boolean auto = farmerSettingsFacade.autoTransfer(farmerId);
+        // boolean keep = farmerSettingsFacade.keepBalance(farmerId);
+        //
+        // if (auto) {
+        // String card = farmerSettingsFacade.getDefaultCard(farmerId);
+        // autoTransfer(farmer, totalForFarmer, card);
+        //
+        // transactionLogRepository.save(TransactionLog.builder()
+        // .farmer(farmer)
+        // .amount(totalForFarmer)
+        // .commission(commission)
+        // .type("AUTO_TRANSFER")
+        // .orderId(orderId)
+        // .build());
+        //
+        // } else {
+        // depositToFarmer(farmer, totalForFarmer);
+        //
+        // transactionLogRepository.save(TransactionLog.builder()
+        // .farmer(farmer)
+        // .amount(totalForFarmer)
+        // .commission(commission)
+        // .type("BALANCE_DEPOSIT")
+        // .orderId(orderId)
+        // .build());
+        // }
+        //
+        // order.setStatus(OrderStatus.COMPLETED);
+        // orderRepository.save(order);
     }
 
     @Override
@@ -272,6 +271,35 @@ public class OrderServiceImpl implements OrderService {
                 .build();
         order.getHistory().add(history);
         orderRepository.save(order);
+    }
+
+    @Override
+    public void updateSubOrderStatus(Long subOrderId, String status, String comment) {
+        SubOrder subOrder = subOrderRepository.findById(subOrderId)
+                .orElseThrow(() -> new RuntimeException("Sub order not found"));
+
+        FarmerProfile currentFarmer = securityUtils.getCurrentFarmer();
+        if (!subOrder.getFarmer().equals(currentFarmer)) {
+            throw new RuntimeException("You are not authorized to update this sub order");
+        }
+
+        OrderStatus newStatus = OrderStatus.valueOf(status.toUpperCase());
+        subOrder.setStatus(newStatus);
+        subOrderRepository.save(subOrder);
+
+        // Optional: Update main order status if all suborders are DELIVERED/COMPLETED
+        checkAndUpdateMainOrderStatus(subOrder.getOrder());
+    }
+
+    private void checkAndUpdateMainOrderStatus(Order order) {
+        List<SubOrder> allSubOrders = subOrderRepository.findAllByOrder(order);
+        boolean allDelivered = allSubOrders.stream()
+                .allMatch(so -> so.getStatus() == OrderStatus.DELIVERED || so.getStatus() == OrderStatus.COMPLETED);
+
+        if (allDelivered && order.getStatus() != OrderStatus.DELIVERED && order.getStatus() != OrderStatus.COMPLETED) {
+            order.setStatus(OrderStatus.DELIVERED);
+            orderRepository.save(order);
+        }
     }
 
     @Override

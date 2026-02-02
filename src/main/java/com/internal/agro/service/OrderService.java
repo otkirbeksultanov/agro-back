@@ -9,12 +9,22 @@ import java.util.List;
 
 public interface OrderService {
     List<OrderResponse> getMyOrders();
+
     List<SubOrderResponse> getFarmerOrders();
+
     OrderResponse getOrderById(Long id);
+
     void updateOrderStatus(Long orderId, String status, String comment);
+
+    void updateSubOrderStatus(Long subOrderId, String status, String comment);
+
     void deleteOrder(Long id);
+
     OrderResponse createOrderWithSubOrders(OrderRequest request);
+
     OrderStatsResponse getOrderStats();
+
     void completeOrder(Long orderId);
+
     boolean hasOrderedProduct(Long productId);
 }

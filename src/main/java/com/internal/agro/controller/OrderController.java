@@ -21,8 +21,7 @@ public class OrderController {
     @PreAuthorize("hasRole('CUSTOMER')")
     @PostMapping("/from-cart")
     public ResponseEntity<OrderResponse> createOrderFromCart(
-            @RequestBody OrderRequest orderRequest
-    ) {
+            @RequestBody OrderRequest orderRequest) {
         return ResponseEntity.ok(orderService.createOrderWithSubOrders(orderRequest));
     }
 
@@ -42,6 +41,16 @@ public class OrderController {
     @GetMapping("/{id}")
     public ResponseEntity<OrderResponse> getOrderById(@PathVariable Long id) {
         return ResponseEntity.ok(orderService.getOrderById(id));
+    }
+
+    @PreAuthorize("hasRole('FARMER')")
+    @PutMapping("/sub-orders/{id}/status")
+    public ResponseEntity<Void> updateSubOrderStatus(
+            @PathVariable Long id,
+            @RequestParam String status,
+            @RequestParam(required = false) String comment) {
+        orderService.updateSubOrderStatus(id, status, comment);
+        return ResponseEntity.ok().build();
     }
 
     @PreAuthorize("hasRole('FARMER')")
@@ -74,4 +83,3 @@ public class OrderController {
         return ResponseEntity.ok(result);
     }
 }
-
