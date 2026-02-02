@@ -14,4 +14,5 @@ public class FarmerInfoDto {
 
     private String contactEmail;
     private String contactPhone;
+    private String avatarUrl;
 }

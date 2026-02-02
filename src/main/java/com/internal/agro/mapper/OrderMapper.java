@@ -69,6 +69,8 @@ public interface OrderMapper {
 
     @Mapping(target = "productId", source = "product.id")
     @Mapping(target = "productTitle", source = "product.title")
+    @Mapping(target = "productImage", expression = "java(entity.getProduct().getImages() != null && !entity.getProduct().getImages().isEmpty() ? entity.getProduct().getImages().get(0).getUrl() : null)")
+    @Mapping(target = "unitType", source = "product.unitType")
     @Mapping(target = "farmerId", expression = "java(entity.getSubOrder().getFarmer().getId())")
     @Mapping(target = "farmerName", expression = "java(entity.getSubOrder().getFarmer().getFarmName())")
     OrderItemResponse toItemResponse(OrderItem entity);
