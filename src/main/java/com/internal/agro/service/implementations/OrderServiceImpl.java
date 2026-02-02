@@ -30,6 +30,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.server.ResponseStatusException;
 
+import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
@@ -51,6 +52,7 @@ public class OrderServiceImpl implements OrderService {
     private final TransactionLogRepository transactionLogRepository;
     private final SubOrderRepository subOrderRepository;
     private final SubOrderMapper subOrderMapper;
+    private final FarmerSettingsFacade farmerSettingsFacade;
 
     @Override
     @Transactional
@@ -93,6 +95,7 @@ public class OrderServiceImpl implements OrderService {
                     .farmer(farmer)
                     .status(OrderStatus.CREATED)
                     .deliveryType(null)
+                    .isHubDelivery(farmerSettingsFacade.canDeliverViaHub(farmer.getId()))
                     .build();
 
             if (subOrder.getItems() == null) {
@@ -135,6 +138,19 @@ public class OrderServiceImpl implements OrderService {
 
         order.setTotalAmount(orderTotal);
         orderRepository.save(order);
+
+        // Record Marketplace Income
+        MarketplaceBalance mb = marketplaceBalanceRepository.findById(1L)
+                .orElseGet(() -> marketplaceBalanceRepository.save(MarketplaceBalance.builder().balance(0.0).build()));
+        mb.setBalance(mb.getBalance() + orderTotal);
+        marketplaceBalanceRepository.save(mb);
+
+        transactionLogRepository.save(TransactionLog.builder()
+                .amount(orderTotal)
+                .type("CUSTOMER_DEPOSIT")
+                .orderId(order.getId())
+                .createdAt(LocalDateTime.now())
+                .build());
 
         orderEventListeners.forEach(listener -> listener.onOrderCreated(order));
 
@@ -183,53 +199,46 @@ public class OrderServiceImpl implements OrderService {
         System.out.println("Auto-transfer " + amount + " to card " + card);
     }
 
+    @Override
+    @Transactional
+    public void completeSubOrder(Long subOrderId) {
+        SubOrder subOrder = subOrderRepository.findById(subOrderId)
+                .orElseThrow(() -> new BusinessException("Sub-order not found"));
+
+        if (subOrder.getStatus() == OrderStatus.COMPLETED) {
+            throw new BusinessException("Order already completed");
+        }
+
+        FarmerProfile farmer = subOrder.getFarmer();
+        double amount = subOrder.getTotalAmount();
+        double commission = amount * 0.10; // 10% commission
+        double farmerAmount = amount - commission;
+
+        // Move money from Marketplace to Farmer (Marketplace keeps commission)
+        MarketplaceBalance mb = marketplaceBalanceRepository.findById(1L).orElseThrow();
+        mb.setBalance(mb.getBalance() - farmerAmount);
+        marketplaceBalanceRepository.save(mb);
+
+        depositToFarmer(farmer, farmerAmount);
+
+        transactionLogRepository.save(TransactionLog.builder()
+                .farmer(farmer)
+                .amount(farmerAmount)
+                .commission(commission)
+                .type("PAYMENT_TO_FARMER")
+                .orderId(subOrder.getOrder().getId())
+                .createdAt(LocalDateTime.now())
+                .build());
+
+        subOrder.setStatus(OrderStatus.COMPLETED);
+        subOrderRepository.save(subOrder);
+
+        checkAndUpdateMainOrderStatus(subOrder.getOrder());
+    }
+
     @Transactional
     public void completeOrder(Long orderId) {
-
-        // Order order = orderRepository.findById(orderId)
-        // .orElseThrow(() -> new RuntimeException("Order not found"));
-        //
-        // if (order.getPaymentStatus() != PaymentStatus.PAID)
-        // throw new RuntimeException("Order not paid");
-        //
-        // if (order.getStatus() != OrderStatus.DELIVERED)
-        // throw new RuntimeException("Order must be delivered before completion");
-        //
-        // FarmerProfile farmer = order.getFarmer();
-        // long farmerId = farmer.getId();
-        //
-        // double commission = processCommission(order.getTotalAmount());
-        // double totalForFarmer = order.getTotalAmount() - commission;
-        //
-        // boolean auto = farmerSettingsFacade.autoTransfer(farmerId);
-        // boolean keep = farmerSettingsFacade.keepBalance(farmerId);
-        //
-        // if (auto) {
-        // String card = farmerSettingsFacade.getDefaultCard(farmerId);
-        // autoTransfer(farmer, totalForFarmer, card);
-        //
-        // transactionLogRepository.save(TransactionLog.builder()
-        // .farmer(farmer)
-        // .amount(totalForFarmer)
-        // .commission(commission)
-        // .type("AUTO_TRANSFER")
-        // .orderId(orderId)
-        // .build());
-        //
-        // } else {
-        // depositToFarmer(farmer, totalForFarmer);
-        //
-        // transactionLogRepository.save(TransactionLog.builder()
-        // .farmer(farmer)
-        // .amount(totalForFarmer)
-        // .commission(commission)
-        // .type("BALANCE_DEPOSIT")
-        // .orderId(orderId)
-        // .build());
-        // }
-        //
-        // order.setStatus(OrderStatus.COMPLETED);
-        // orderRepository.save(order);
+        // Main order completion if needed, but we focus on suborders
     }
 
     @Override
@@ -278,12 +287,47 @@ public class OrderServiceImpl implements OrderService {
         SubOrder subOrder = subOrderRepository.findById(subOrderId)
                 .orElseThrow(() -> new RuntimeException("Sub order not found"));
 
-        FarmerProfile currentFarmer = securityUtils.getCurrentFarmer();
-        if (!subOrder.getFarmer().equals(currentFarmer)) {
-            throw new RuntimeException("You are not authorized to update this sub order");
+        org.springframework.security.core.Authentication auth = org.springframework.security.core.context.SecurityContextHolder
+                .getContext().getAuthentication();
+        boolean isAdmin = auth.getAuthorities().stream()
+                .anyMatch(a -> a.getAuthority().equals("ROLE_ADMIN") || a.getAuthority().equals("ROLE_MANAGER"));
+
+        FarmerProfile currentFarmer = null;
+        try {
+            currentFarmer = securityUtils.getCurrentFarmer();
+        } catch (Exception ignored) {
+        }
+
+        boolean isFarmer = currentFarmer != null && subOrder.getFarmer().equals(currentFarmer);
+
+        if (!isFarmer && !isAdmin) {
+            throw new BusinessException("Not authorized");
         }
 
         OrderStatus newStatus = OrderStatus.valueOf(status.toUpperCase());
+
+        // HUB Logic: If in sorting center, only admin can manage further
+        if (Boolean.TRUE.equals(subOrder.getIsHubDelivery())) {
+            if (subOrder.getStatus() == OrderStatus.IN_SORTING_CENTER && isFarmer) {
+                // Farmer can only move it to AT_HUB from IN_SORTING_CENTER if it's the next
+                // step?
+                // Wait, user said: "когда привозит в ХАБ изменит статус на то что заказ в
+                // Сортировочном Центре и дальше уже Маркетплейс... будет управлять"
+                // So farmer CAN change TO IN_SORTING_CENTER. But once it IS IN_SORTING_CENTER,
+                // farmer is blocked.
+                if (newStatus != OrderStatus.IN_SORTING_CENTER) {
+                    throw new BusinessException("Order is in HUB, you can't manage it anymore");
+                }
+            }
+
+            if ((subOrder.getStatus() == OrderStatus.AT_HUB || subOrder.getStatus() == OrderStatus.IN_SORTING_CENTER)
+                    && isFarmer) {
+                if (newStatus != OrderStatus.IN_SORTING_CENTER && newStatus != OrderStatus.AT_HUB) {
+                    throw new BusinessException("Order is managed by Marketplace HUB now");
+                }
+            }
+        }
+
         subOrder.setStatus(newStatus);
         subOrderRepository.save(subOrder);
 

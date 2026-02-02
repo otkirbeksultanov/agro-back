@@ -18,6 +18,8 @@ public interface OrderService {
 
     void updateSubOrderStatus(Long subOrderId, String status, String comment);
 
+    void completeSubOrder(Long subOrderId);
+
     void deleteOrder(Long id);
 
     OrderResponse createOrderWithSubOrders(OrderRequest request);

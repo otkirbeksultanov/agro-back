@@ -40,6 +40,9 @@ public class SubOrder {
 
     private Double deliveryPrice;
 
+    @Builder.Default
+    private Boolean isHubDelivery = false;
+
     @OneToMany(mappedBy = "subOrder", cascade = CascadeType.ALL)
     @Builder.Default
     private List<OrderItem> items = new ArrayList<>();

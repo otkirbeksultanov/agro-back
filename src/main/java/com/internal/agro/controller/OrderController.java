@@ -54,6 +54,13 @@ public class OrderController {
     }
 
     @PreAuthorize("hasRole('FARMER')")
+    @PostMapping("/sub-orders/{id}/complete")
+    public ResponseEntity<Void> completeSubOrder(@PathVariable Long id) {
+        orderService.completeSubOrder(id);
+        return ResponseEntity.ok().build();
+    }
+
+    @PreAuthorize("hasRole('FARMER')")
     @PutMapping("/{id}/status")
     public ResponseEntity<Void> updateStatus(
             @PathVariable Long id,
