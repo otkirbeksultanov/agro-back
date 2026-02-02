@@ -19,7 +19,7 @@ public class SubOrderResponse {
     private DeliveryType deliveryType;
     private CustomerInfoDto customer;
     private Double deliveryPrice;
+    private Boolean isHubDelivery;
     private List<OrderItemResponse> items;
     private LocalDateTime orderCreatedAt;
 }
-

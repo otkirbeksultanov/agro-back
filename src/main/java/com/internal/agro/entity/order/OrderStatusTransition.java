@@ -93,22 +93,41 @@ public class OrderStatusTransition {
 
     /**
      * Determine role from Spring Security authorities.
+     * Priority: ADMIN > COURIER > FARMER > CUSTOMER
+     * This ensures users with multiple roles get the most privileged role for order
+     * management.
      */
     public static Role getRoleFromAuthorities(Collection<String> authorities) {
+        boolean isAdmin = false;
+        boolean isCourier = false;
+        boolean isFarmer = false;
+        boolean isCustomer = false;
+
         for (String auth : authorities) {
             if (auth.equals("ROLE_ADMIN") || auth.equals("ROLE_SUPER_ADMIN") || auth.equals("ROLE_MANAGER")) {
-                return Role.ADMIN;
+                isAdmin = true;
             }
             if (auth.equals("ROLE_DELIVER") || auth.equals("ROLE_COURIER")) {
-                return Role.COURIER;
+                isCourier = true;
             }
             if (auth.equals("ROLE_FARMER")) {
-                return Role.FARMER;
+                isFarmer = true;
             }
             if (auth.equals("ROLE_CUSTOMER")) {
-                return Role.CUSTOMER;
+                isCustomer = true;
             }
         }
+
+        // Return highest priority role
+        if (isAdmin)
+            return Role.ADMIN;
+        if (isCourier)
+            return Role.COURIER;
+        if (isFarmer)
+            return Role.FARMER;
+        if (isCustomer)
+            return Role.CUSTOMER;
+
         return null;
     }
 

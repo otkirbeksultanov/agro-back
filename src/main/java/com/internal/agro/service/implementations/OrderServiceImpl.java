@@ -10,6 +10,7 @@ import com.internal.agro.entity.customer.CustomerProfile;
 import com.internal.agro.entity.farmer.FarmerBalance;
 import com.internal.agro.entity.farmer.FarmerProfile;
 import com.internal.agro.entity.order.*;
+import com.internal.agro.entity.product.DeliveryType;
 import com.internal.agro.entity.product.Product;
 import com.internal.agro.entity.product.ProductStatus;
 import com.internal.agro.exception.BusinessException;
@@ -116,11 +117,27 @@ public class OrderServiceImpl implements OrderService {
                 isHubDelivery = farmerSettingsFacade.canDeliverViaHub(farmer.getId());
             }
 
+            // Calculate delivery type and price
+            DeliveryType deliveryType;
+            double deliveryPrice = 0.0;
+
+            if (isHubDelivery) {
+                deliveryType = DeliveryType.INTERCITY;
+                deliveryPrice = 1500.0; // Hub delivery base price
+            } else if (hasPerishable) {
+                deliveryType = DeliveryType.EXPRESS;
+                deliveryPrice = 800.0; // Express for perishables
+            } else {
+                deliveryType = DeliveryType.LOCAL;
+                deliveryPrice = 500.0; // Standard local delivery
+            }
+
             SubOrder subOrder = SubOrder.builder()
                     .order(order)
                     .farmer(farmer)
                     .status(OrderStatus.CREATED)
-                    .deliveryType(null)
+                    .deliveryType(deliveryType)
+                    .deliveryPrice(deliveryPrice)
                     .isHubDelivery(isHubDelivery)
                     .build();
 
@@ -155,10 +172,11 @@ public class OrderServiceImpl implements OrderService {
                 subTotal += cartItem.getSubtotal();
             }
 
-            subOrder.setTotalAmount(subTotal);
+            // Add delivery price to subtotal
+            subOrder.setTotalAmount(subTotal + deliveryPrice);
             subOrderRepository.save(subOrder);
 
-            orderTotal += subTotal;
+            orderTotal += subTotal + deliveryPrice;
             subOrders.add(subOrder);
         }
 
