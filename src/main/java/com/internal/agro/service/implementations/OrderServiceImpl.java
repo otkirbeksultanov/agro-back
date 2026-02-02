@@ -97,7 +97,6 @@ public class OrderServiceImpl implements OrderService {
             boolean isHubDelivery = false;
 
             if (hasPerishable) {
-                // If has perishable items, check distance
                 if (farmer.getAddress() != null && address.getLatitude() != null && address.getLongitude() != null
                         && farmer.getAddress().getLatitude() != null && farmer.getAddress().getLongitude() != null) {
 
@@ -333,24 +332,18 @@ public class OrderServiceImpl implements OrderService {
 
         OrderStatus newStatus = OrderStatus.valueOf(status.toUpperCase());
 
-        // HUB Logic: If in sorting center, only admin can manage further
+        // Sorting Center Logic: If in sorting center, only admin can manage further
         if (Boolean.TRUE.equals(subOrder.getIsHubDelivery())) {
             if (subOrder.getStatus() == OrderStatus.IN_SORTING_CENTER && isFarmer) {
-                // Farmer can only move it to AT_HUB from IN_SORTING_CENTER if it's the next
-                // step?
-                // Wait, user said: "когда привозит в ХАБ изменит статус на то что заказ в
-                // Сортировочном Центре и дальше уже Маркетплейс... будет управлять"
-                // So farmer CAN change TO IN_SORTING_CENTER. But once it IS IN_SORTING_CENTER,
-                // farmer is blocked.
+                // Farmer is blocked once order reaches sorting center
                 if (newStatus != OrderStatus.IN_SORTING_CENTER) {
-                    throw new BusinessException("Order is in HUB, you can't manage it anymore");
+                    throw new BusinessException("Order is in sorting center, you can't manage it anymore");
                 }
             }
 
-            if ((subOrder.getStatus() == OrderStatus.AT_HUB || subOrder.getStatus() == OrderStatus.IN_SORTING_CENTER)
-                    && isFarmer) {
-                if (newStatus != OrderStatus.IN_SORTING_CENTER && newStatus != OrderStatus.AT_HUB) {
-                    throw new BusinessException("Order is managed by Marketplace HUB now");
+            if (subOrder.getStatus() == OrderStatus.IN_SORTING_CENTER && isFarmer) {
+                if (newStatus != OrderStatus.IN_SORTING_CENTER) {
+                    throw new BusinessException("Order is managed by Marketplace sorting center now");
                 }
             }
         }

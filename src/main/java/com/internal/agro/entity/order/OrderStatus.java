@@ -7,7 +7,6 @@ public enum OrderStatus {
     IN_TRANSIT,
     DELIVERED,
     IN_SORTING_CENTER,
-    AT_HUB,
     COMPLETED,
     CANCELLED
 }
