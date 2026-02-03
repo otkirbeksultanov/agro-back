@@ -14,6 +14,7 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.web.multipart.MultipartFile;
 
+import java.time.LocalDateTime;
 import java.util.List;
 import java.util.stream.Collectors;
 
@@ -44,6 +45,9 @@ public class FarmerServiceImpl implements FarmerService {
         FarmerProfile entity = farmerProfileMapper.toEntity(dto);
 
         entity.setAvatarUrl("https://test.traffic.com.kz/files/avatars/default-avatar.png");
+        entity.setVerified(false);
+        entity.setVerificationStatus(FarmerProfile.VerificationStatus.PENDING);
+        entity.setCreatedAt(LocalDateTime.now());
 
         if (dto.getRegCertificateFile() != null) {
             String url = minioService.uploadFile(dto.getRegCertificateFile(), "farmer-reg-certificate");
