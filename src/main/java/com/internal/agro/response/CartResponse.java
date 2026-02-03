@@ -12,4 +12,5 @@ public class CartResponse {
     private List<CartItemResponse> items;
     private CartStatus status;
     private Boolean hasOutOfStock;
+    private Double deliveryPrice;
 }

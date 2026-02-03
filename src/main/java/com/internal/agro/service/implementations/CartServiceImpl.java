@@ -6,6 +6,9 @@ import com.internal.agro.entity.cart.CartStatus;
 import com.internal.agro.entity.customer.CustomerProfile;
 import com.internal.agro.entity.product.Product;
 import com.internal.agro.mapper.CartMapper;
+import com.internal.agro.entity.customer.Address;
+import com.internal.agro.entity.farmer.FarmerProfile;
+import com.internal.agro.repository.AddressRepository;
 import com.internal.agro.repository.CartItemRepository;
 import com.internal.agro.repository.CartRepository;
 import com.internal.agro.repository.ProductRepository;
@@ -14,13 +17,18 @@ import com.internal.agro.request.UpdateCartItemRequest;
 import com.internal.agro.response.CartResponse;
 import com.internal.agro.service.CampaignService;
 import com.internal.agro.service.CartService;
+import com.internal.agro.util.DistanceUtils;
+import com.internal.agro.util.FarmerSettingsFacade;
 import com.internal.agro.util.SecurityUtils;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.util.ArrayList;
+import java.util.List;
+import java.util.Map;
 import java.util.Optional;
+import java.util.stream.Collectors;
 
 @Service
 @RequiredArgsConstructor
@@ -33,6 +41,8 @@ public class CartServiceImpl implements CartService {
     private final CampaignService campaignService;
     private final SecurityUtils securityUtils;
     private final CartMapper cartMapper;
+    private final AddressRepository addressRepository;
+    private final FarmerSettingsFacade farmerSettingsFacade;
 
     @Override
     public CartResponse addToCart(AddToCartRequest request) {
@@ -73,7 +83,9 @@ public class CartServiceImpl implements CartService {
         cartItemRepository.save(cartItem);
         cartRepository.save(cart);
 
-        return cartMapper.toCartResponse(cart);
+        CartResponse response = cartMapper.toCartResponse(cart);
+        response.setDeliveryPrice(calculateDeliveryPrice(cart, customer));
+        return response;
     }
 
     @Override
@@ -84,7 +96,8 @@ public class CartServiceImpl implements CartService {
         Cart cart = cartRepository.findByCustomerAndStatus(customer, CartStatus.ACTIVE)
                 .orElse(null);
 
-        if (cart == null) return null;
+        if (cart == null)
+            return null;
 
         boolean hasOutOfStock = false;
 
@@ -101,6 +114,7 @@ public class CartServiceImpl implements CartService {
 
         CartResponse response = cartMapper.toCartResponse(cart);
         response.setHasOutOfStock(hasOutOfStock);
+        response.setDeliveryPrice(calculateDeliveryPrice(cart, customer));
 
         return response;
     }
@@ -124,7 +138,9 @@ public class CartServiceImpl implements CartService {
             cartItemRepository.save(cartItem);
         }
 
-        return cartMapper.toCartResponse(cart);
+        CartResponse response = cartMapper.toCartResponse(cart);
+        response.setDeliveryPrice(calculateDeliveryPrice(cart, customer));
+        return response;
     }
 
     @Override
@@ -142,7 +158,9 @@ public class CartServiceImpl implements CartService {
         cart.getItems().remove(cartItem);
         cartItemRepository.delete(cartItem);
 
-        return cartMapper.toCartResponse(cart);
+        CartResponse response = cartMapper.toCartResponse(cart);
+        response.setDeliveryPrice(calculateDeliveryPrice(cart, customer));
+        return response;
     }
 
     @Override
@@ -167,5 +185,62 @@ public class CartServiceImpl implements CartService {
     public int getCartItemCount() {
         CustomerProfile customer = securityUtils.getCurrentCustomer();
         return cartItemRepository.countByCart_CustomerAndCart_Status(customer, CartStatus.ACTIVE);
+    }
+
+    private Double calculateDeliveryPrice(Cart cart, CustomerProfile customer) {
+        if (cart == null || cart.getItems().isEmpty())
+            return 0.0;
+
+        List<Address> addresses = addressRepository.findAllByCustomerProfile(customer);
+        if (addresses.isEmpty())
+            return 0.0; // No address, can't calculate distance
+
+        Address customerAddress = addresses.get(0); // Use first address for estimation
+
+        Map<FarmerProfile, List<CartItem>> itemsByFarmer = cart.getItems().stream()
+                .collect(Collectors.groupingBy(item -> item.getProduct().getFarmer()));
+
+        double totalDeliveryPrice = 0.0;
+
+        for (Map.Entry<FarmerProfile, List<CartItem>> entry : itemsByFarmer.entrySet()) {
+            FarmerProfile farmer = entry.getKey();
+            List<CartItem> farmerItems = entry.getValue();
+
+            boolean hasPerishable = farmerItems.stream()
+                    .anyMatch(i -> Boolean.TRUE.equals(i.getProduct().getIsPerishable()));
+
+            boolean isHubDelivery = false;
+
+            if (hasPerishable) {
+                if (farmer.getAddress() != null && customerAddress.getLatitude() != null
+                        && customerAddress.getLongitude() != null
+                        && farmer.getAddress().getLatitude() != null && farmer.getAddress().getLongitude() != null) {
+
+                    double dist = DistanceUtils.calculateDistance(
+                            Double.parseDouble(farmer.getAddress().getLatitude()),
+                            Double.parseDouble(farmer.getAddress().getLongitude()),
+                            Double.parseDouble(customerAddress.getLatitude()),
+                            Double.parseDouble(customerAddress.getLongitude()));
+
+                    if (dist > 30.0) {
+                        isHubDelivery = true;
+                    }
+                } else {
+                    isHubDelivery = true;
+                }
+            } else {
+                isHubDelivery = farmerSettingsFacade.canDeliverViaHub(farmer.getId());
+            }
+
+            if (isHubDelivery) {
+                totalDeliveryPrice += 1500.0;
+            } else if (hasPerishable) {
+                totalDeliveryPrice += 800.0;
+            } else {
+                totalDeliveryPrice += 500.0;
+            }
+        }
+
+        return totalDeliveryPrice;
     }
 }
