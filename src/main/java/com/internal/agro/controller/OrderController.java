@@ -1,14 +1,18 @@
 package com.internal.agro.controller;
 
 import com.internal.agro.request.order.OrderRequest;
+import com.internal.agro.response.order.FarmerOrderStatsResponse;
 import com.internal.agro.response.order.OrderResponse;
 import com.internal.agro.response.order.OrderStatsResponse;
 import com.internal.agro.response.order.SubOrderResponse;
 import com.internal.agro.service.OrderService;
 import lombok.RequiredArgsConstructor;
+import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
+
+import java.time.LocalDate;
 import java.util.List;
 
 @RestController
@@ -88,5 +92,13 @@ public class OrderController {
     public ResponseEntity<Boolean> hasOrdered(@PathVariable Long productId) {
         boolean result = orderService.hasOrderedProduct(productId);
         return ResponseEntity.ok(result);
+    }
+
+    @PreAuthorize("hasRole('FARMER')")
+    @GetMapping("/farmers/stats")
+    public ResponseEntity<FarmerOrderStatsResponse> getFarmerOrderStats(
+            @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate startDate,
+            @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate endDate) {
+        return ResponseEntity.ok(orderService.getFarmerOrderStats(startDate, endDate));
     }
 }

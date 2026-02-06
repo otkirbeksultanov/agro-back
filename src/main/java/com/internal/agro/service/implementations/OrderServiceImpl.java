@@ -19,6 +19,7 @@ import com.internal.agro.mapper.OrderMapper;
 import com.internal.agro.mapper.SubOrderMapper;
 import com.internal.agro.repository.*;
 import com.internal.agro.request.order.OrderRequest;
+import com.internal.agro.response.order.FarmerOrderStatsResponse;
 import com.internal.agro.response.order.OrderResponse;
 import com.internal.agro.response.order.OrderStatsResponse;
 import com.internal.agro.response.order.SubOrderResponse;
@@ -32,10 +33,11 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.server.ResponseStatusException;
 
+import java.time.LocalDate;
 import java.time.LocalDateTime;
-import java.util.ArrayList;
-import java.util.List;
-import java.util.Map;
+import java.time.format.DateTimeFormatter;
+import java.time.temporal.ChronoUnit;
+import java.util.*;
 import java.util.stream.Collectors;
 
 @Service
@@ -510,5 +512,139 @@ public class OrderServiceImpl implements OrderService {
     public boolean hasOrderedProduct(Long productId) {
         CustomerProfile customerProfile = securityUtils.getCurrentCustomer();
         return orderRepository.existsByCustomerIdAndItemsProductId(customerProfile.getId(), productId);
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public FarmerOrderStatsResponse getFarmerOrderStats(LocalDate startDate, LocalDate endDate) {
+        FarmerProfile farmer = securityUtils.getCurrentFarmer();
+        Long farmerId = farmer.getId();
+        
+        LocalDateTime start = startDate.atStartOfDay();
+        LocalDateTime end = endDate.atTime(23, 59, 59);
+        
+        // Calculate previous period for comparison
+        long daysDiff = ChronoUnit.DAYS.between(startDate, endDate);
+        LocalDateTime prevStart = startDate.minusDays(daysDiff + 1).atStartOfDay();
+        LocalDateTime prevEnd = startDate.minusDays(1).atTime(23, 59, 59);
+        
+        // Get orders for current period
+        List<SubOrder> orders = subOrderRepository.findByFarmerIdAndCreatedAtBetween(farmerId, start, end);
+        
+        // Status counts
+        long pending = orders.stream().filter(o -> o.getStatus() == OrderStatus.CREATED).count();
+        long processing = orders.stream().filter(o -> o.getStatus() == OrderStatus.PROCESSING).count();
+        long shipped = orders.stream().filter(o -> o.getStatus() == OrderStatus.SHIPPED || o.getStatus() == OrderStatus.IN_TRANSIT).count();
+        long delivered = orders.stream().filter(o -> o.getStatus() == OrderStatus.DELIVERED || o.getStatus() == OrderStatus.COMPLETED).count();
+        long cancelled = orders.stream().filter(o -> o.getStatus() == OrderStatus.CANCELLED).count();
+        
+        // Financial metrics
+        Double revenue = subOrderRepository.getSalesAmountByPeriod(farmerId, start, end);
+        Double prevRevenue = subOrderRepository.getSalesAmountByPeriod(farmerId, prevStart, prevEnd);
+        Double avgOrderValue = orders.isEmpty() ? 0.0 : revenue / orders.size();
+        
+        // Revenue change percentage
+        double revenueChange = 0.0;
+        if (prevRevenue != null && prevRevenue > 0) {
+            revenueChange = ((revenue - prevRevenue) / prevRevenue) * 100;
+        }
+        
+        // Orders change
+        Long prevOrdersCount = subOrderRepository.countOrdersByPeriod(farmerId, prevStart, prevEnd);
+        long ordersChange = orders.size() - prevOrdersCount;
+        
+        // Customer metrics
+        Long uniqueCustomers = subOrderRepository.countUniqueCustomersByFarmerAndPeriod(farmerId, start, end);
+        Long totalItems = subOrderRepository.sumOrderedItemsByFarmerAndPeriod(farmerId, start, end);
+        
+        // Build sales chart data
+        List<FarmerOrderStatsResponse.SalesDataPoint> salesChart = buildSalesChart(orders, startDate, endDate);
+        
+        // Top products
+        List<FarmerOrderStatsResponse.TopProductStat> topProducts = buildTopProducts(orders);
+        
+        // Status distribution for pie chart
+        Map<String, Long> statusDistribution = new LinkedHashMap<>();
+        statusDistribution.put("CREATED", pending);
+        statusDistribution.put("PROCESSING", processing);
+        statusDistribution.put("SHIPPED", shipped);
+        statusDistribution.put("DELIVERED", delivered);
+        statusDistribution.put("CANCELLED", cancelled);
+        
+        return FarmerOrderStatsResponse.builder()
+                .totalOrders((long) orders.size())
+                .pendingOrders(pending)
+                .processingOrders(processing)
+                .shippedOrders(shipped)
+                .deliveredOrders(delivered)
+                .cancelledOrders(cancelled)
+                .totalRevenue(revenue != null ? revenue : 0.0)
+                .averageOrderValue(avgOrderValue)
+                .uniqueCustomers(uniqueCustomers != null ? uniqueCustomers : 0L)
+                .totalItemsSold(totalItems != null ? totalItems : 0L)
+                .revenueChange(revenueChange)
+                .ordersChange(ordersChange)
+                .salesChart(salesChart)
+                .topProducts(topProducts)
+                .statusDistribution(statusDistribution)
+                .build();
+    }
+    
+    private List<FarmerOrderStatsResponse.SalesDataPoint> buildSalesChart(List<SubOrder> orders, LocalDate start, LocalDate end) {
+        Map<String, FarmerOrderStatsResponse.SalesDataPoint> dataMap = new LinkedHashMap<>();
+        DateTimeFormatter formatter = DateTimeFormatter.ofPattern("dd.MM");
+        
+        // Initialize all dates in range
+        LocalDate current = start;
+        while (!current.isAfter(end)) {
+            String label = current.format(formatter);
+            dataMap.put(label, FarmerOrderStatsResponse.SalesDataPoint.builder()
+                    .label(label)
+                    .revenue(0.0)
+                    .orders(0L)
+                    .build());
+            current = current.plusDays(1);
+        }
+        
+        // Fill with actual data
+        for (SubOrder order : orders) {
+            String label = order.getCreatedAt().toLocalDate().format(formatter);
+            FarmerOrderStatsResponse.SalesDataPoint point = dataMap.get(label);
+            if (point != null) {
+                point.setRevenue(point.getRevenue() + (order.getTotalAmount() != null ? order.getTotalAmount() : 0));
+                point.setOrders(point.getOrders() + 1);
+            }
+        }
+        
+        return new ArrayList<>(dataMap.values());
+    }
+    
+    private List<FarmerOrderStatsResponse.TopProductStat> buildTopProducts(List<SubOrder> orders) {
+        Map<Long, FarmerOrderStatsResponse.TopProductStat> productStats = new HashMap<>();
+        
+        for (SubOrder order : orders) {
+            for (OrderItem item : order.getItems()) {
+                Product product = item.getProduct();
+                Long productId = product.getId();
+                
+                FarmerOrderStatsResponse.TopProductStat stat = productStats.computeIfAbsent(productId,
+                        k -> FarmerOrderStatsResponse.TopProductStat.builder()
+                                .productId(productId)
+                                .productTitle(product.getTitle())
+                                .imageUrl(product.getImages() != null && !product.getImages().isEmpty() 
+                                        ? product.getImages().get(0).getUrl() : null)
+                                .quantitySold(0L)
+                                .revenue(0.0)
+                                .build());
+                
+                stat.setQuantitySold(stat.getQuantitySold() + item.getQuantity());
+                stat.setRevenue(stat.getRevenue() + (item.getSubtotal() != null ? item.getSubtotal() : 0));
+            }
+        }
+        
+        return productStats.values().stream()
+                .sorted((a, b) -> Double.compare(b.getRevenue(), a.getRevenue()))
+                .limit(5)
+                .collect(Collectors.toList());
     }
 }
