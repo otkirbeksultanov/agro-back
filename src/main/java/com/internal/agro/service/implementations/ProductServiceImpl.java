@@ -38,19 +38,31 @@ public class ProductServiceImpl implements ProductService {
     private final ProductAttributeRepository productAttributeRepository;
     private final ProductLogisticsMapper productLogisticsMapper;
     private final ProductLogisticsRepository productLogisticsRepository;
+    private final com.internal.agro.service.CampaignService campaignService;
 
     public Page<ProductResponse> getAllProducts(Pageable pageable) {
         FarmerProfile farmerProfile = securityUtils.getCurrentFarmer();
         return productRepository.findAllByFarmer(farmerProfile, pageable)
-                .map(productMapper::toResponse);
+                .map(product -> {
+                    campaignService.recalculateProductFinalPrice(product);
+                    return productMapper.toResponse(product);
+                });
     }
 
     public Product getProductBySlug(String slug) {
-        return productRepository.getProductBySlug(slug);
+        Product product = productRepository.getProductBySlug(slug);
+        if (product != null) {
+            campaignService.recalculateProductFinalPrice(product);
+        }
+        return product;
     }
 
     public Product getProductById(Long id) {
-        return productRepository.getProductById(id);
+        Product product = productRepository.getProductById(id);
+        if (product != null) {
+            campaignService.recalculateProductFinalPrice(product);
+        }
+        return product;
     }
 
     public Page<ProductListDto> getPublishedProducts(
@@ -93,6 +105,7 @@ public class ProductServiceImpl implements ProductService {
         }
 
         Page<Product> products = productRepository.findAll(spec, pageable);
+        products.forEach(campaignService::recalculateProductFinalPrice);
         return products.map(productMapper::toProductListDto);
     }
 
@@ -211,8 +224,13 @@ public class ProductServiceImpl implements ProductService {
             product.setCategories(categories);
         }
 
-        if (files != null && !files.isEmpty()) {
+        if (request.getExistingImageIds() != null) {
+            product.getImages().removeIf(img -> !request.getExistingImageIds().contains(img.getId()));
+        } else if (files != null && !files.isEmpty()) {
             product.getImages().clear();
+        }
+
+        if (files != null && !files.isEmpty()) {
             for (int i = 0; i < files.size(); i++) {
                 MultipartFile file = files.get(i);
                 String url = minioService.uploadFile(file, "products");
@@ -222,11 +240,19 @@ public class ProductServiceImpl implements ProductService {
                         .url(url)
                         .contentType(file.getContentType())
                         .size(file.getSize())
-                        .isPrimary(i == 0)
+                        .isPrimary(product.getImages().isEmpty() && i == 0) // Only if nothing else is primary
                         .product(product)
                         .build();
 
                 product.getImages().add(image);
+            }
+        }
+        
+        // Ensure exactly one primary image if images remain
+        if (!product.getImages().isEmpty()) {
+            boolean hasPrimary = product.getImages().stream().anyMatch(ProductImage::getIsPrimary);
+            if (!hasPrimary) {
+                product.getImages().get(0).setIsPrimary(true);
             }
         }
 
@@ -241,6 +267,7 @@ public class ProductServiceImpl implements ProductService {
         }
 
         List<Product> products = productRepository.searchByName(query, pageable);
+        products.forEach(campaignService::recalculateProductFinalPrice);
         List<ProductListDto> responses = products.stream()
                 .map(productMapper::toProductListDto)
                 .toList();
@@ -256,6 +283,7 @@ public class ProductServiceImpl implements ProductService {
         }
 
         List<Product> products = productRepository.searchByName(query, farmerProfile);
+        products.forEach(campaignService::recalculateProductFinalPrice);
         List<ProductListDto> responses = products.stream()
                 .map(productMapper::toProductListDto)
                 .toList();
@@ -280,7 +308,7 @@ public class ProductServiceImpl implements ProductService {
     }
 
     @Override
-    public void restoreProduct(Long id) {
+    public void restoreProduct(Long id, Integer quantity) {
         FarmerProfile farmerProfile = securityUtils.getCurrentFarmer();
         Product product = productRepository.findById(id)
                 .orElseThrow(() -> new RuntimeException("Товар не найден"));
@@ -290,6 +318,10 @@ public class ProductServiceImpl implements ProductService {
         }
 
         if (product.getStatus() == ProductStatus.ARCHIVED) {
+            if (quantity != null && quantity > 0) {
+                product.setStockQuantity(quantity);
+            }
+            
             product.setStatus(ProductStatus.PUBLISHED);
             productRepository.save(product);
         }
@@ -305,6 +337,7 @@ public class ProductServiceImpl implements ProductService {
                 .map(cat -> {
                     List<Product> products =
                             productRepository.findTopProductsByCategory(cat.getId(), PageRequest.of(0, 8));
+                    products.forEach(campaignService::recalculateProductFinalPrice);
 
                     return CategoryProductsDto.builder()
                             .categoryId(cat.getId())

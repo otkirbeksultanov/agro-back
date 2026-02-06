@@ -52,5 +52,7 @@ public class UpdateProductRequest {
     private List<CreateProductAttributeRequest> attributeRequests;
 
     private ProductStatus status = ProductStatus.DRAFT;
+    
+    private List<Long> existingImageIds;
 }
 

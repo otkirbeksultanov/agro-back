@@ -41,7 +41,7 @@ public interface ProductService {
 
     void deleteProductById(Long id);
 
-    void restoreProduct(Long id);
+    void restoreProduct(Long id, Integer quantity);
 
     List<CategoryProductsDto> getTopCategoriesWithProducts();
 }

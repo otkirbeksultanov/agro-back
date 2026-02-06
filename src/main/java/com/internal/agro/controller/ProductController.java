@@ -197,8 +197,11 @@ public class ProductController {
 
     @PreAuthorize("hasRole('FARMER')")
     @PatchMapping("/restore/{id}")
-    public ResponseEntity<Void> restoreProduct(@PathVariable Long id) {
-        productService.restoreProduct(id);
+    public ResponseEntity<Void> restoreProduct(
+            @PathVariable Long id,
+            @RequestParam(required = false) Integer quantity
+    ) {
+        productService.restoreProduct(id, quantity);
         return ResponseEntity.ok().build();
     }
 }

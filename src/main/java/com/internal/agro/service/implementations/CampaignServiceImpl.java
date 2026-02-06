@@ -219,7 +219,8 @@ public class CampaignServiceImpl implements CampaignService {
         productRepository.saveAll(products);
     }
 
-    private void recalculateProductFinalPrice(Product product) {
+    @Override
+    public void recalculateProductFinalPrice(Product product) {
         double basePrice = product.getPrice();
         double totalDiscount = 0.0;
         LocalDateTime now = LocalDateTime.now();

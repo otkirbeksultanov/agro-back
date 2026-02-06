@@ -14,6 +14,7 @@ import com.internal.agro.repository.CartRepository;
 import com.internal.agro.repository.ProductRepository;
 import com.internal.agro.request.AddToCartRequest;
 import com.internal.agro.request.UpdateCartItemRequest;
+import com.internal.agro.response.CartItemResponse;
 import com.internal.agro.response.CartResponse;
 import com.internal.agro.service.CampaignService;
 import com.internal.agro.service.CartService;
@@ -85,6 +86,7 @@ public class CartServiceImpl implements CartService {
 
         CartResponse response = cartMapper.toCartResponse(cart);
         response.setDeliveryPrice(calculateDeliveryPrice(cart, customer));
+        populateResponsePrices(response);
         return response;
     }
 
@@ -115,6 +117,7 @@ public class CartServiceImpl implements CartService {
         CartResponse response = cartMapper.toCartResponse(cart);
         response.setHasOutOfStock(hasOutOfStock);
         response.setDeliveryPrice(calculateDeliveryPrice(cart, customer));
+        populateResponsePrices(response);
 
         return response;
     }
@@ -140,6 +143,7 @@ public class CartServiceImpl implements CartService {
 
         CartResponse response = cartMapper.toCartResponse(cart);
         response.setDeliveryPrice(calculateDeliveryPrice(cart, customer));
+        populateResponsePrices(response);
         return response;
     }
 
@@ -160,7 +164,25 @@ public class CartServiceImpl implements CartService {
 
         CartResponse response = cartMapper.toCartResponse(cart);
         response.setDeliveryPrice(calculateDeliveryPrice(cart, customer));
+        populateResponsePrices(response);
         return response;
+    }
+
+    private void populateResponsePrices(CartResponse response) {
+        if (response == null || response.getItems() == null) return;
+        
+        double totalBasePrice = 0.0;
+        double totalDiscount = 0.0;
+        
+        for (CartItemResponse item : response.getItems()) {
+            totalBasePrice += (item.getBasePrice() != null ? item.getBasePrice() : item.getPriceAtAddition()) * item.getQuantity();
+            if (item.getBasePrice() != null && item.getBasePrice() > item.getPriceAtAddition()) {
+                totalDiscount += (item.getBasePrice() - item.getPriceAtAddition()) * item.getQuantity();
+            }
+        }
+        
+        response.setTotalBasePrice(Math.round(totalBasePrice * 100.0) / 100.0);
+        response.setTotalDiscount(Math.round(totalDiscount * 100.0) / 100.0);
     }
 
     @Override
@@ -172,7 +194,9 @@ public class CartServiceImpl implements CartService {
         cart.getItems().clear();
         cartItemRepository.deleteAllByCart(cart);
 
-        return cartMapper.toCartResponse(cart);
+        CartResponse response = cartMapper.toCartResponse(cart);
+        populateResponsePrices(response);
+        return response;
     }
 
     @Override

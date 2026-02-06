@@ -17,4 +17,5 @@ public interface CampaignService {
     Double getActiveDiscountForProduct(Product product);
     List<com.internal.agro.response.CampaignInvitationResponse> getMyInvitations();
     void respondToInvitation(Long id, boolean accept);
+    void recalculateProductFinalPrice(Product product);
 }
