@@ -1,33 +1,64 @@
 package com.internal.agro.controller;
 
-import com.internal.agro.entity.SupportTicket;
+import com.internal.agro.dto.ChatMessageDto;
+import com.internal.agro.dto.SupportTicketDto;
+import com.internal.agro.request.ChatMessageRequest;
+import com.internal.agro.request.CreateTicketRequest;
 import com.internal.agro.service.SupportService;
-import com.internal.agro.util.SecurityUtils;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
 
 @RestController
-@RequestMapping("/api/support")
+@RequestMapping("/api/v1/support")
 @RequiredArgsConstructor
 public class SupportController {
 
     private final SupportService supportService;
-    private final SecurityUtils securityUtils;
 
     @PostMapping("/tickets")
-    public ResponseEntity<SupportTicket> createTicket(@RequestBody SupportTicket ticket) {
-        // Set user info from JWT using SecurityUtils
-        ticket.setUserId(securityUtils.getCurrentUserId());
-        // Temporarily hardcode user info or fetch from session if available
-        // Usually, we'd fetch the Customer/Farmer profile here to get the full name
-        return ResponseEntity.ok(supportService.createTicket(ticket));
+    @PreAuthorize("hasAnyRole('FARMER', 'CUSTOMER')")
+    public ResponseEntity<SupportTicketDto> createTicket(@RequestBody CreateTicketRequest request) {
+        // Determine user type from authorities if needed, or just use a default
+        // For now, let's assume we can differentiate by role or just pass it in
+        String userType = "CUSTOMER"; // Default
+        // Logic to detect user type should ideally be in service or here via security context
+        return ResponseEntity.ok(supportService.createTicket(request, userType));
+    }
+
+    @PostMapping("/farmer/tickets")
+    @PreAuthorize("hasRole('FARMER')")
+    public ResponseEntity<SupportTicketDto> createFarmerTicket(@RequestBody CreateTicketRequest request) {
+        return ResponseEntity.ok(supportService.createTicket(request, "FARMER"));
     }
 
     @GetMapping("/tickets")
-    public ResponseEntity<List<SupportTicket>> getMyTickets() {
-        return ResponseEntity.ok(supportService.getUserTickets(securityUtils.getCurrentUserId()));
+    @PreAuthorize("hasAnyRole('FARMER', 'CUSTOMER')")
+    public ResponseEntity<List<SupportTicketDto>> getMyTickets() {
+        return ResponseEntity.ok(supportService.getMyTickets());
+    }
+
+    @GetMapping("/tickets/{id}")
+    @PreAuthorize("hasAnyRole('FARMER', 'CUSTOMER')")
+    public ResponseEntity<SupportTicketDto> getTicket(@PathVariable Long id) {
+        return ResponseEntity.ok(supportService.getTicket(id));
+    }
+
+    @GetMapping("/tickets/{id}/messages")
+    @PreAuthorize("hasAnyRole('FARMER', 'CUSTOMER')")
+    public ResponseEntity<List<ChatMessageDto>> getChatMessages(@PathVariable Long id) {
+        return ResponseEntity.ok(supportService.getChatMessages(id));
+    }
+
+    @PostMapping("/tickets/{id}/messages")
+    @PreAuthorize("hasAnyRole('FARMER', 'CUSTOMER')")
+    public ResponseEntity<ChatMessageDto> sendMessage(
+            @PathVariable Long id, 
+            @RequestBody ChatMessageRequest request) {
+        return ResponseEntity.ok(supportService.sendMessage(id, request.getContent(), request.getImageUrl()));
     }
 }
+
