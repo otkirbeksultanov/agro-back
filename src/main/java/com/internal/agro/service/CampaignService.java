@@ -1,5 +1,6 @@
 package com.internal.agro.service;
 
+import com.internal.agro.entity.campaign.CampaignInvitation;
 import com.internal.agro.entity.campaign.CampaignType;
 import com.internal.agro.entity.product.Product;
 import com.internal.agro.request.CreateCampaignRequest;
@@ -14,4 +15,6 @@ public interface CampaignService {
     void deactivateCampaignById(Long id);
     CampaignResponse getCampaignById(Long id);
     Double getActiveDiscountForProduct(Product product);
+    List<CampaignInvitation> getMyInvitations();
+    void respondToInvitation(Long id, boolean accept);
 }

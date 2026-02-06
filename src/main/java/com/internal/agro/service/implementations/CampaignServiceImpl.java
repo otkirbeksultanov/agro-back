@@ -14,6 +14,8 @@ import com.internal.agro.request.CreateCampaignRequest;
 import com.internal.agro.response.CampaignResponse;
 import com.internal.agro.service.CampaignService;
 import com.internal.agro.util.SecurityUtils;
+import com.internal.agro.entity.campaign.CampaignInvitation;
+import com.internal.agro.repository.campaign.CampaignInvitationRepository;
 import jakarta.persistence.EntityNotFoundException;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
@@ -31,6 +33,7 @@ public class CampaignServiceImpl implements CampaignService {
     private final ProductRepository productRepository;
     private final CampaignRepository campaignRepository;
     private final CampaignProductRepository campaignProductRepository;
+    private final CampaignInvitationRepository invitationRepository;
     private final CampaignMapper campaignMapper;
 
     // ======================
@@ -105,14 +108,17 @@ public class CampaignServiceImpl implements CampaignService {
             cp.setProduct(product);
             if (type == CampaignType.SELLER) {
                 cp.setSellerDiscount(request.getDiscountPercent());
+                cp.setApproved(true);
             } else {
                 cp.setMarketplaceDiscount(request.getDiscountPercent());
+                cp.setApproved(false);
             }
-            cp.setApproved(true);
             campaignProductRepository.save(cp);
         }
 
-        recalculateProductsFinalPrice(products);
+        if (type == CampaignType.SELLER) {
+            recalculateProductsFinalPrice(products);
+        }
         return campaignMapper.toResponse(campaign);
     }
 
@@ -222,6 +228,7 @@ public class CampaignServiceImpl implements CampaignService {
                 .filter(cp -> {
                     Campaign c = cp.getCampaign();
                     boolean activeNow = c.getActive()
+                            && Boolean.TRUE.equals(cp.getApproved())
                             && !c.getStartDate().isAfter(now)
                             && !c.getEndDate().isBefore(now);
 
@@ -252,6 +259,41 @@ public class CampaignServiceImpl implements CampaignService {
     // ======================
     // Вспомогательные методы
     // ======================
+
+    @Override
+    public List<CampaignInvitation> getMyInvitations() {
+        FarmerProfile farmer = securityUtils.getCurrentFarmer();
+        return invitationRepository.findByFarmerIdOrderByCreatedAtDesc(farmer.getId());
+    }
+
+    @Override
+    @Transactional
+    public void respondToInvitation(Long id, boolean accept) {
+        CampaignInvitation invitation = invitationRepository.findById(id)
+                .orElseThrow(() -> new ResourceNotFoundException("Приглашение не найдено"));
+
+        FarmerProfile farmer = securityUtils.getCurrentFarmer();
+        if (!invitation.getFarmer().getId().equals(farmer.getId())) {
+            throw new SecurityException("Это приглашение не для вас");
+        }
+
+        invitation.setStatus(accept ? CampaignInvitation.InvitationStatus.ACCEPTED : CampaignInvitation.InvitationStatus.REJECTED);
+        invitation.setRespondedAt(LocalDateTime.now());
+        invitationRepository.save(invitation);
+
+        if (accept) {
+            List<CampaignProduct> cps = campaignProductRepository.findByCampaign(invitation.getCampaign());
+            List<Product> productsToRecalculate = new ArrayList<>();
+            for (CampaignProduct cp : cps) {
+                if (cp.getProduct().getFarmer().getId().equals(farmer.getId())) {
+                    cp.setApproved(true);
+                    productsToRecalculate.add(cp.getProduct());
+                }
+            }
+            campaignProductRepository.saveAll(cps);
+            recalculateProductsFinalPrice(productsToRecalculate);
+        }
+    }
 
     @Override
     public Double getActiveDiscountForProduct(Product product) {
