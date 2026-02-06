@@ -50,4 +50,15 @@ public class CampaignController {
         campaignService.deactivateCampaignById(id);
         return ResponseEntity.noContent().build();
     }
+
+    @GetMapping("/invitations")
+    public ResponseEntity<List<com.internal.agro.response.CampaignInvitationResponse>> getMyInvitations() {
+        return ResponseEntity.ok(campaignService.getMyInvitations());
+    }
+
+    @PostMapping("/invitations/{id}/respond")
+    public ResponseEntity<Void> respondToInvitation(@PathVariable Long id, @RequestParam boolean accept) {
+        campaignService.respondToInvitation(id, accept);
+        return ResponseEntity.ok().build();
+    }
 }

@@ -18,6 +18,12 @@ public interface CampaignMapper {
 
     List<CampaignResponse> toResponseList(List<Campaign> campaigns);
 
+    @Mapping(target = "status", source = "status")
+    @Mapping(target = "campaign", source = "campaign")
+    com.internal.agro.response.CampaignInvitationResponse toInvitationResponse(com.internal.agro.entity.campaign.CampaignInvitation invitation);
+
+    List<com.internal.agro.response.CampaignInvitationResponse> toInvitationResponseList(List<com.internal.agro.entity.campaign.CampaignInvitation> invitations);
+
     default List<ProductShortDto> mapProducts(List<Product> products) {
         if (products == null) return List.of();
         return products.stream()

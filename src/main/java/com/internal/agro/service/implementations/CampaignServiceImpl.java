@@ -261,9 +261,10 @@ public class CampaignServiceImpl implements CampaignService {
     // ======================
 
     @Override
-    public List<CampaignInvitation> getMyInvitations() {
+    public List<com.internal.agro.response.CampaignInvitationResponse> getMyInvitations() {
         FarmerProfile farmer = securityUtils.getCurrentFarmer();
-        return invitationRepository.findByFarmerIdOrderByCreatedAtDesc(farmer.getId());
+        List<CampaignInvitation> invitations = invitationRepository.findByFarmerIdOrderByCreatedAtDesc(farmer.getId());
+        return campaignMapper.toInvitationResponseList(invitations);
     }
 
     @Override
