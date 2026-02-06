@@ -5,6 +5,7 @@ import com.internal.agro.entity.customer.CustomerProfile;
 import jakarta.persistence.*;
 import lombok.*;
 
+import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -30,6 +31,11 @@ public class ProductRating extends Auditable {
     @Column(length = 2000)
     private String comment;
 
+    @Column(length = 2000)
+    private String farmerReply;
+
+    private LocalDateTime farmerReplyAt;
+
     @OneToMany(mappedBy = "rating", cascade = CascadeType.ALL, orphanRemoval = true)
     private List<ProductRatingImage> images = new ArrayList<>();
 
@@ -41,3 +47,4 @@ public class ProductRating extends Auditable {
     @JoinColumn(name = "customer_id", nullable = false)
     private CustomerProfile customer;
 }
+

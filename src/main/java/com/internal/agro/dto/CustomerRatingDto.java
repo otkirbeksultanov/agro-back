@@ -13,4 +13,7 @@ public class CustomerRatingDto {
     private List<String> images;
     private LocalDateTime createdAt;
     private CustomerRatingProductDto productDto;
+    private String farmerReply;
+    private LocalDateTime farmerReplyAt;
 }
+

@@ -20,7 +20,10 @@ public interface ProductRatingMapper {
     @Mapping(target = "customer", expression = "java(toSimpleCustomerDto(rating.getCustomer()))")
     @Mapping(target = "images", expression = "java(toImageUrlList(rating.getImages()))")
     @Mapping(target = "createdAt", expression = "java(rating.getCreatedAt())")
+    @Mapping(target = "farmerReply", source = "farmerReply")
+    @Mapping(target = "farmerReplyAt", source = "farmerReplyAt")
     ProductRatingDto toDto(ProductRating rating);
+
 
     default SimpleCustomerDto toSimpleCustomerDto(CustomerProfile customer) {
         if (customer == null) return null;
@@ -46,7 +49,10 @@ public interface ProductRatingMapper {
     @Mapping(target = "rating", source = "rating")
     @Mapping(target = "comment", source = "comment")
     @Mapping(target = "createdAt", source = "createdAt")
+    @Mapping(target = "farmerReply", source = "farmerReply")
+    @Mapping(target = "farmerReplyAt", source = "farmerReplyAt")
     CustomerRatingDto toCustomerDto(ProductRating rating);
+
 
     default CustomerRatingProductDto toCustomerRatingProductDto(Product product) {
         if (product == null) return null;

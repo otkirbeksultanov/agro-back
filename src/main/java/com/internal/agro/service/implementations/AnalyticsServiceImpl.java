@@ -1,5 +1,6 @@
 package com.internal.agro.service.implementations;
 
+import com.internal.agro.response.AnalyticsOverviewResponse;
 import com.internal.agro.service.AnalyticsService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.beans.factory.annotation.Value;
@@ -9,7 +10,9 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Service;
 import org.springframework.web.client.RestTemplate;
 
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 
 @Service
 @RequiredArgsConstructor
@@ -63,5 +66,61 @@ public class AnalyticsServiceImpl implements AnalyticsService {
         );
         return response.getBody();
     }
+
+    @Override
+    public AnalyticsOverviewResponse getAnalyticsOverview() {
+        // Mock data for analytics overview
+        List<AnalyticsOverviewResponse.TrendingProduct> trendingProducts = List.of(
+                AnalyticsOverviewResponse.TrendingProduct.builder()
+                        .id(1L).title("Яблоки Голден").slug("apples").image(null)
+                        .views(1250L).orders(48L).revenue(156000L).trend(23.0).build(),
+                AnalyticsOverviewResponse.TrendingProduct.builder()
+                        .id(2L).title("Мёд натуральный").slug("honey").image(null)
+                        .views(980L).orders(35L).revenue(210000L).trend(18.0).build(),
+                AnalyticsOverviewResponse.TrendingProduct.builder()
+                        .id(3L).title("Картофель свежий").slug("potatoes").image(null)
+                        .views(850L).orders(62L).revenue(93000L).trend(12.0).build()
+        );
+
+        List<AnalyticsOverviewResponse.CategoryStat> categoryStats = List.of(
+                AnalyticsOverviewResponse.CategoryStat.builder()
+                        .categoryId(1L).categoryName("Фрукты").productCount(12).orderCount(156L).revenue(468000L).percentage(35.0).build(),
+                AnalyticsOverviewResponse.CategoryStat.builder()
+                        .categoryId(2L).categoryName("Овощи").productCount(18).orderCount(198L).revenue(396000L).percentage(28.0).build(),
+                AnalyticsOverviewResponse.CategoryStat.builder()
+                        .categoryId(3L).categoryName("Молочные продукты").productCount(8).orderCount(124L).revenue(248000L).percentage(18.0).build()
+        );
+
+        Map<Integer, Long> peakHours = new HashMap<>();
+        peakHours.put(12, 520L);
+        peakHours.put(18, 580L);
+        peakHours.put(19, 620L);
+        peakHours.put(20, 480L);
+
+        Map<String, Long> peakDays = new HashMap<>();
+        peakDays.put("Пн", 1200L);
+        peakDays.put("Вт", 1450L);
+        peakDays.put("Ср", 1380L);
+        peakDays.put("Чт", 1520L);
+        peakDays.put("Пт", 1890L);
+        peakDays.put("Сб", 2340L);
+        peakDays.put("Вс", 2180L);
+
+        return AnalyticsOverviewResponse.builder()
+                .totalViews(12450L)
+                .viewsChange(15.3)
+                .conversionRate(4.2)
+                .conversionChange(0.8)
+                .averageOrderValue(15600L)
+                .aovChange(-2.1)
+                .returnCustomerRate(28.5)
+                .returnChange(5.2)
+                .trendingProducts(trendingProducts)
+                .categoryStats(categoryStats)
+                .peakHours(peakHours)
+                .peakDays(peakDays)
+                .build();
+    }
 }
+
 
