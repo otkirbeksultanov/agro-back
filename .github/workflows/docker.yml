@@ -49,3 +49,17 @@ jobs:
             cd /var/www/marketplace
             docker compose -p agro -f docker-compose.prod.yml pull backend
             docker compose -p agro -f docker-compose.prod.yml up -d --no-deps backend
+
+      - name: Telegram success
+        if: success()
+        run: |
+          curl -X POST https://api.telegram.org/bot${{ secrets.TELEGRAM_BOT_TOKEN }}/sendMessage \
+          -d chat_id=${{ secrets.TELEGRAM_CHAT_ID }} \
+          -d text="✅ Deploy SUCCESS: ${{ github.sha }}"
+
+      - name: Telegram failed
+        if: failure()
+        run: |
+          curl -X POST https://api.telegram.org/bot${{ secrets.TELEGRAM_BOT_TOKEN }}/sendMessage \
+          -d chat_id=${{ secrets.TELEGRAM_CHAT_ID }} \
+          -d text="❌ Deploy FAILED: ${{ github.sha }}"
