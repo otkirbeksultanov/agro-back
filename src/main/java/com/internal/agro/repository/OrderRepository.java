@@ -22,7 +22,9 @@ public interface OrderRepository extends JpaRepository<Order, Long> {
             "from Order o " +
             "join o.subOrders s " +
             "join s.items i " +
-            "where o.customer.id = :customerId and i.product.id = :productId")
+            "where o.customer.id = :customerId " +
+            "and i.product.id = :productId " +
+            "and s.status in (com.internal.agro.entity.order.OrderStatus.DELIVERED, com.internal.agro.entity.order.OrderStatus.COMPLETED)")
     boolean existsByCustomerIdAndItemsProductId(@Param("customerId") Long customerId,
                                                 @Param("productId") Long productId);
 
