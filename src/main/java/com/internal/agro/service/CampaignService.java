@@ -14,6 +14,7 @@ public interface CampaignService {
     List<CampaignResponse> getMyCampaigns();
     void deactivateCampaignById(Long id);
     CampaignResponse getCampaignById(Long id);
+    CampaignResponse getPublicCampaignById(Long id);
     Double getActiveDiscountForProduct(Product product);
     List<com.internal.agro.response.CampaignInvitationResponse> getMyInvitations();
     void respondToInvitation(Long id, boolean accept);

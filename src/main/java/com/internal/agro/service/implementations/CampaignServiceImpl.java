@@ -55,6 +55,15 @@ public class CampaignServiceImpl implements CampaignService {
     }
 
     @Override
+    public CampaignResponse getPublicCampaignById(Long id) {
+        Campaign campaign = campaignRepository.findById(id)
+                .filter(Campaign::getActive)
+                .orElseThrow(() -> new EntityNotFoundException("Акция не найдена или завершена"));
+        
+        return campaignMapper.toResponse(campaign);
+    }
+
+    @Override
     public List<CampaignResponse> getMyCampaigns() {
         FarmerProfile farmer = securityUtils.getCurrentFarmer();
         List<Campaign> campaigns = campaignRepository.getCampaignsByFarmer(farmer);

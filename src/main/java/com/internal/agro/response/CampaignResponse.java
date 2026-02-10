@@ -25,5 +25,5 @@ public class CampaignResponse {
     private Boolean active;
     private CampaignType type;
 
-    private List<ProductShortDto> products;
+    private List<ProductListDto> products;
 }

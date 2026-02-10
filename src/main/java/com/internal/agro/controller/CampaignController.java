@@ -61,4 +61,9 @@ public class CampaignController {
         campaignService.respondToInvitation(id, accept);
         return ResponseEntity.ok().build();
     }
+
+    @GetMapping("/public/{id}")
+    public ResponseEntity<CampaignResponse> getPublicCampaignById(@PathVariable Long id) {
+        return ResponseEntity.ok(campaignService.getPublicCampaignById(id));
+    }
 }
