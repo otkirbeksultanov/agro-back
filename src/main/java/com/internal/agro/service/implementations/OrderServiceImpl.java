@@ -2,6 +2,9 @@ package com.internal.agro.service.implementations;
 
 import com.internal.agro.entity.MarketplaceBalance;
 import com.internal.agro.entity.TransactionLog;
+import com.internal.agro.entity.campaign.Campaign;
+import com.internal.agro.entity.campaign.CampaignType;
+import com.internal.agro.entity.campaign.CampaignProduct;
 import com.internal.agro.entity.cart.Cart;
 import com.internal.agro.entity.cart.CartItem;
 import com.internal.agro.entity.cart.CartStatus;
@@ -162,11 +165,15 @@ public class OrderServiceImpl implements OrderService {
                     product.setStatus(ProductStatus.ARCHIVED);
                 }
 
+                Campaign activeCampaign = getActiveCampaignForProduct(product);
+
                 OrderItem orderItem = OrderItem.builder()
                         .subOrder(subOrder)
                         .product(product)
                         .quantity(cartItem.getQuantity())
                         .priceAtOrder(cartItem.getPriceAtAddition())
+                        .originalPriceAtOrder(product.getPrice())
+                        .campaign(activeCampaign)
                         .subtotal(cartItem.getSubtotal())
                         .build();
 
@@ -255,29 +262,10 @@ public class OrderServiceImpl implements OrderService {
             throw new BusinessException("Order already completed");
         }
 
-        FarmerProfile farmer = subOrder.getFarmer();
-        double amount = subOrder.getTotalAmount();
-        double commission = amount * 0.10; // 10% commission
-        double farmerAmount = amount - commission;
-
-        // Move money from Marketplace to Farmer (Marketplace keeps commission)
-        MarketplaceBalance mb = marketplaceBalanceRepository.findById(1L).orElseThrow();
-        mb.setBalance(mb.getBalance() - farmerAmount);
-        marketplaceBalanceRepository.save(mb);
-
-        depositToFarmer(farmer, farmerAmount);
-
-        transactionLogRepository.save(TransactionLog.builder()
-                .farmer(farmer)
-                .amount(farmerAmount)
-                .commission(commission)
-                .type("PAYMENT_TO_FARMER")
-                .orderId(subOrder.getOrder().getId())
-                .createdAt(LocalDateTime.now())
-                .build());
-
         subOrder.setStatus(OrderStatus.COMPLETED);
         subOrderRepository.save(subOrder);
+
+        triggerPayoutForSubOrder(subOrder);
 
         checkAndUpdateMainOrderStatus(subOrder.getOrder());
     }
@@ -406,21 +394,47 @@ public class OrderServiceImpl implements OrderService {
      */
     private void triggerPayoutForSubOrder(SubOrder subOrder) {
         FarmerProfile farmer = subOrder.getFarmer();
-        double amount = subOrder.getTotalAmount();
-        double commission = amount * 0.10; // 10% commission
-        double farmerAmount = amount - commission;
+        double totalToFarmer = 0.0;
+        double totalMarketplaceCommission = 0.0;
 
-        // Move money from Marketplace to Farmer (Marketplace keeps commission)
+        for (OrderItem item : subOrder.getItems()) {
+            double itemTotal;
+            double commission;
+            
+            // Check if this item had a Marketplace campaign
+            if (item.getCampaign() != null && item.getCampaign().getType() == CampaignType.MARKETPLACE) {
+                // If marketplace campaign, farmer gets 100% of ORIGINAL price, no commission
+                itemTotal = item.getOriginalPriceAtOrder() * item.getQuantity();
+                commission = 0.0;
+            } else {
+                // Normal case: farmer gets (discounted price - 10% commission)
+                double itemRevenue = item.getPriceAtOrder() * item.getQuantity();
+                commission = itemRevenue * 0.10;
+                itemTotal = itemRevenue - commission;
+            }
+            
+            totalToFarmer += itemTotal;
+            totalMarketplaceCommission += commission;
+        }
+
+        // Add delivery price (commission-free for farmer usually, but here marketplace holds it)
+        // Adjusting based on existing logic: 'amount' was subOrder.getTotalAmount() which includes delivery
+        // If delivery is included, we should add it to totalToFarmer.
+        if (subOrder.getDeliveryPrice() != null) {
+            totalToFarmer += subOrder.getDeliveryPrice();
+        }
+
+        // Move money from Marketplace to Farmer
         MarketplaceBalance mb = marketplaceBalanceRepository.findById(1L).orElseThrow();
-        mb.setBalance(mb.getBalance() - farmerAmount);
+        mb.setBalance(mb.getBalance() - totalToFarmer);
         marketplaceBalanceRepository.save(mb);
 
-        depositToFarmer(farmer, farmerAmount);
+        depositToFarmer(farmer, totalToFarmer);
 
         transactionLogRepository.save(TransactionLog.builder()
                 .farmer(farmer)
-                .amount(farmerAmount)
-                .commission(commission)
+                .amount(totalToFarmer)
+                .commission(totalMarketplaceCommission)
                 .type("PAYMENT_TO_FARMER")
                 .orderId(subOrder.getOrder().getId())
                 .createdAt(LocalDateTime.now())
@@ -646,5 +660,20 @@ public class OrderServiceImpl implements OrderService {
                 .sorted((a, b) -> Double.compare(b.getRevenue(), a.getRevenue()))
                 .limit(5)
                 .collect(Collectors.toList());
+    }
+
+    private Campaign getActiveCampaignForProduct(Product product) {
+        LocalDateTime now = LocalDateTime.now();
+        if (product.getCampaignProducts() == null) return null;
+        
+        return product.getCampaignProducts().stream()
+                .filter(cp -> {
+                    Campaign c = cp.getCampaign();
+                    return c.getActive() && Boolean.TRUE.equals(cp.getApproved()) &&
+                            !c.getStartDate().isAfter(now) && !c.getEndDate().isBefore(now);
+                })
+                .map(CampaignProduct::getCampaign)
+                .findFirst()
+                .orElse(null);
     }
 }

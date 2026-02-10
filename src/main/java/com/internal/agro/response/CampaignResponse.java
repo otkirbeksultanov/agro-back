@@ -17,6 +17,8 @@ import java.util.List;
 public class CampaignResponse {
     private Long id;
     private String name;
+    private String shortDescription;
+    private String imageUrl;
     private Double discountPercent;
     private LocalDateTime startDate;
     private LocalDateTime endDate;

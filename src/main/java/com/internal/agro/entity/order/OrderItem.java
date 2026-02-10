@@ -1,5 +1,6 @@
 package com.internal.agro.entity.order;
 
+import com.internal.agro.entity.campaign.Campaign;
 import com.internal.agro.entity.farmer.FarmerProfile;
 import com.internal.agro.entity.product.Product;
 import jakarta.persistence.*;
@@ -26,8 +27,11 @@ public class OrderItem {
     @JoinColumn(name = "product_id", nullable = false)
     private Product product;
 
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "campaign_id")
+    private Campaign campaign;
     private Integer quantity;
     private Double priceAtOrder;
+    private Double originalPriceAtOrder;
     private Double subtotal;
 }
-
