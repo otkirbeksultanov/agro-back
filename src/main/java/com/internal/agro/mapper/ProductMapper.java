@@ -26,10 +26,30 @@ public interface ProductMapper {
         @Mapping(target = "farmerName", source = "farmer.farmName")
         @Mapping(target = "createdAt", source = "createdAt")
         @Mapping(target = "updatedAt", source = "updatedAt")
+        @Mapping(target = "productType", expression = "java(toProductTypeDTO(product.getProductType()))")
+        @Mapping(target = "listingType", expression = "java(toListingTypeDTO(product.getListingType()))")
         ProductResponse toResponse(Product product);
 
         @Mapping(target = "status", source = "status")
         void updateProductFromDto(UpdateProductRequest dto, @MappingTarget Product product);
+
+        default com.internal.agro.dto.ProductTypeDTO toProductTypeDTO(com.internal.agro.entity.product.ProductType entity) {
+                if (entity == null) return null;
+                return com.internal.agro.dto.ProductTypeDTO.builder()
+                        .id(entity.getId())
+                        .code(entity.getCode())
+                        .name(entity.getName())
+                        .build();
+        }
+
+        default com.internal.agro.dto.ListingTypeDTO toListingTypeDTO(com.internal.agro.entity.product.ListingType entity) {
+                if (entity == null) return null;
+                return com.internal.agro.dto.ListingTypeDTO.builder()
+                        .id(entity.getId())
+                        .code(entity.getCode())
+                        .name(entity.getName())
+                        .build();
+        }
 
         default List<CategoryInfo> toCategoryInfoList(List<Category> categories) {
                 if (categories == null)
@@ -93,6 +113,8 @@ public interface ProductMapper {
         @Mapping(target = "categories", expression = "java(toCategoryInfoList(product.getCategories()))")
         @Mapping(target = "slug", source = "slug")
         @Mapping(target = "productFarmer", expression = "java(toFarmerProfileDto(product.getFarmer()))")
+        @Mapping(target = "productType", expression = "java(toProductTypeDTO(product.getProductType()))")
+        @Mapping(target = "listingType", expression = "java(toListingTypeDTO(product.getListingType()))")
         ProductDetailDto toDetailDto(Product product);
 
         default List<ProductAttributeDto> toAttributeDtoList(List<ProductAttribute> attributes) {

@@ -50,4 +50,6 @@ public class ProductResponse {
     private String farmerName;
 
     private ProductLogisticsResponse logistics;
+    private com.internal.agro.dto.ProductTypeDTO productType;
+    private com.internal.agro.dto.ListingTypeDTO listingType;
 }

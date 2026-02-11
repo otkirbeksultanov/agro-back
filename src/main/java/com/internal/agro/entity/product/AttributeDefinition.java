@@ -32,6 +32,7 @@ public class AttributeDefinition {
     @Builder.Default
     private java.util.List<String> options = new java.util.ArrayList<>();
 
-    @ManyToMany(mappedBy = "attributeDefinitions")
-    private Set<Category> categories = new HashSet<>();
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "product_type_id")
+    private ProductType productType;
 }

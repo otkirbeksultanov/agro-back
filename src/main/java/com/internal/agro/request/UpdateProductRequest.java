@@ -53,6 +53,9 @@ public class UpdateProductRequest {
 
     private ProductStatus status = ProductStatus.DRAFT;
     
+    private Long productTypeId;
+    private Long listingTypeId;
+    
     private List<Long> existingImageIds;
 }
 

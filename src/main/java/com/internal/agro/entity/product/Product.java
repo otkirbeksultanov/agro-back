@@ -72,6 +72,14 @@ public class Product extends Auditable {
     private Object additionalInfo;
 
     @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "product_type_id")
+    private ProductType productType;
+
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "listing_type_id")
+    private ListingType listingType;
+
+    @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "farmer_id", nullable = false)
     private FarmerProfile farmer;
 

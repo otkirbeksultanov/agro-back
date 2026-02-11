@@ -36,4 +36,6 @@ public class ProductDetailDto {
     private List<CategoryInfo> categories;
     private Double averageRating;
     private FarmerProfileDto productFarmer;
+    private com.internal.agro.dto.ProductTypeDTO productType;
+    private com.internal.agro.dto.ListingTypeDTO listingType;
 }

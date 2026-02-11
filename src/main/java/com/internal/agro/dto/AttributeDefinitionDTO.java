@@ -20,5 +20,7 @@ public class AttributeDefinitionDTO {
     private boolean isRequired;
 
     private java.util.List<String> options;
+
+    private Long productTypeId;
 }
 

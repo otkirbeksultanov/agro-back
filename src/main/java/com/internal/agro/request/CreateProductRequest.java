@@ -53,6 +53,12 @@ public class CreateProductRequest {
 
     private ProductStatus status = ProductStatus.DRAFT;
 
+    @NotNull(message = "Product type is required")
+    private Long productTypeId;
+
+    @NotNull(message = "Listing type is required")
+    private Long listingTypeId;
+
     @NotNull(message = "Logistics information is required")
     private ProductLogisticsRequest logistics;
 }

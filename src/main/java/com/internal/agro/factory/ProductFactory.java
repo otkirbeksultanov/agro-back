@@ -24,6 +24,8 @@ import java.util.stream.Collectors;
 public class ProductFactory {
 
     private final CategoryRepository categoryRepository;
+    private final com.internal.agro.repository.ProductTypeRepository productTypeRepository;
+    private final com.internal.agro.repository.ListingTypeRepository listingTypeRepository;
     private final SlugUtil slugUtil;
 
     public Product fromRequest(CreateProductRequest request, FarmerProfile farmer) {
@@ -67,6 +69,16 @@ public class ProductFactory {
                 .additionalInfo(additionalInfoJson)
                 .images(new ArrayList<>())
                 .build();
+
+        if (request.getProductTypeId() != null) {
+            product.setProductType(productTypeRepository.findById(request.getProductTypeId())
+                    .orElseThrow(() -> new BusinessException("Тип продукта не найден: " + request.getProductTypeId())));
+        }
+
+        if (request.getListingTypeId() != null) {
+            product.setListingType(listingTypeRepository.findById(request.getListingTypeId())
+                    .orElseThrow(() -> new BusinessException("Тип листинга не найден: " + request.getListingTypeId())));
+        }
 
         List<Category> categories = categoryRepository.findAllById(request.getCategoryIds());
         if (categories.size() != request.getCategoryIds().size()) {

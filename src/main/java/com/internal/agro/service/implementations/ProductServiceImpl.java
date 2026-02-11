@@ -39,6 +39,8 @@ public class ProductServiceImpl implements ProductService {
     private final ProductLogisticsMapper productLogisticsMapper;
     private final ProductLogisticsRepository productLogisticsRepository;
     private final com.internal.agro.service.CampaignService campaignService;
+    private final ProductTypeRepository productTypeRepository;
+    private final ListingTypeRepository listingTypeRepository;
 
     public Page<ProductResponse> getAllProducts(Pageable pageable) {
         FarmerProfile farmerProfile = securityUtils.getCurrentFarmer();
@@ -222,6 +224,16 @@ public class ProductServiceImpl implements ProductService {
                 throw new BusinessException("Некоторые категории не найдены");
             }
             product.setCategories(categories);
+        }
+
+        if (request.getProductTypeId() != null) {
+            product.setProductType(productTypeRepository.findById(request.getProductTypeId())
+                    .orElseThrow(() -> new BusinessException("Тип продукта не найден")));
+        }
+
+        if (request.getListingTypeId() != null) {
+            product.setListingType(listingTypeRepository.findById(request.getListingTypeId())
+                    .orElseThrow(() -> new BusinessException("Тип листинга не найден")));
         }
 
         if (request.getExistingImageIds() != null) {
