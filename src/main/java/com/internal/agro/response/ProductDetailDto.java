@@ -30,7 +30,7 @@ public class ProductDetailDto {
     private Integer stockQuantity;
     private Integer minOrderQuantity;
     private UnitType unit;
-    private List<String> images;
+    private List<ProductImageDto> images;
     private Object additionalInfo;
     private List<ProductAttributeDto> attributes;
     private List<CategoryInfo> categories;

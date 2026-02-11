@@ -71,6 +71,18 @@ public interface ProductMapper {
                                 .toList();
         }
 
+        default List<ProductImageDto> toProductImageDtoList(List<ProductImage> images) {
+                if (images == null)
+                        return List.of();
+                return images.stream()
+                        .map(img -> ProductImageDto.builder()
+                                .id(img.getId())
+                                .url(img.getUrl())
+                                .isPrimary(img.getIsPrimary())
+                                .build())
+                        .toList();
+        }
+
         default ProductListDto toProductListDto(Product product) {
                 if (product == null)
                         return null;
@@ -107,7 +119,7 @@ public interface ProductMapper {
                                 .toList();
         }
 
-        @Mapping(target = "images", expression = "java(toImageUrlList(product.getImages()))")
+        @Mapping(target = "images", expression = "java(toProductImageDtoList(product.getImages()))")
         @Mapping(target = "averageRating", expression = "java(product.getAverageRating())")
         @Mapping(target = "attributes", expression = "java(toAttributeDtoList(product.getAttributes()))")
         @Mapping(target = "categories", expression = "java(toCategoryInfoList(product.getCategories()))")

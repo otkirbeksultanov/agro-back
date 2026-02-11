@@ -236,18 +236,24 @@ public class CartServiceImpl implements CartService {
             boolean isHubDelivery = false;
 
             if (hasPerishable) {
-                if (farmer.getAddress() != null && customerAddress.getLatitude() != null
-                        && customerAddress.getLongitude() != null
-                        && farmer.getAddress().getLatitude() != null && farmer.getAddress().getLongitude() != null) {
+                if (farmer.getAddress() != null && 
+                    customerAddress.getLatitude() != null && !customerAddress.getLatitude().isEmpty() &&
+                    customerAddress.getLongitude() != null && !customerAddress.getLongitude().isEmpty() &&
+                    farmer.getAddress().getLatitude() != null && !farmer.getAddress().getLatitude().isEmpty() &&
+                    farmer.getAddress().getLongitude() != null && !farmer.getAddress().getLongitude().isEmpty()) {
 
-                    double dist = DistanceUtils.calculateDistance(
-                            Double.parseDouble(farmer.getAddress().getLatitude()),
-                            Double.parseDouble(farmer.getAddress().getLongitude()),
-                            Double.parseDouble(customerAddress.getLatitude()),
-                            Double.parseDouble(customerAddress.getLongitude()));
+                    try {
+                        double dist = DistanceUtils.calculateDistance(
+                                Double.parseDouble(farmer.getAddress().getLatitude()),
+                                Double.parseDouble(farmer.getAddress().getLongitude()),
+                                Double.parseDouble(customerAddress.getLatitude()),
+                                Double.parseDouble(customerAddress.getLongitude()));
 
-                    if (dist > 30.0) {
-                        isHubDelivery = true;
+                        if (dist > 30.0) {
+                            isHubDelivery = true;
+                        }
+                    } catch (NumberFormatException e) {
+                        isHubDelivery = true; // Fallback to hub delivery if coords are invalid
                     }
                 } else {
                     isHubDelivery = true;
