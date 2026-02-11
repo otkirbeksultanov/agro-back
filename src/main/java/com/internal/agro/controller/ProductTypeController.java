@@ -9,7 +9,7 @@ import org.springframework.web.bind.annotation.*;
 import java.util.List;
 
 @RestController
-@RequestMapping("/api/product-types")
+@RequestMapping("/api/v1/product-types")
 @RequiredArgsConstructor
 public class ProductTypeController {
 

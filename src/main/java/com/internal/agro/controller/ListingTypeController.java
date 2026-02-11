@@ -8,7 +8,7 @@ import org.springframework.web.bind.annotation.*;
 import java.util.List;
 
 @RestController
-@RequestMapping("/api/listing-types")
+@RequestMapping("/api/v1/listing-types")
 @RequiredArgsConstructor
 public class ListingTypeController {
 
