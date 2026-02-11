@@ -26,6 +26,12 @@ public class AttributeDefinition {
     private String inputType;
     private boolean isRequired;
 
+    @ElementCollection
+    @CollectionTable(name = "attribute_options", joinColumns = @JoinColumn(name = "attribute_definition_id"))
+    @Column(name = "option_value")
+    @Builder.Default
+    private java.util.List<String> options = new java.util.ArrayList<>();
+
     @ManyToMany(mappedBy = "attributeDefinitions")
     private Set<Category> categories = new HashSet<>();
 }

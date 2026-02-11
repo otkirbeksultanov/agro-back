@@ -18,5 +18,7 @@ public class AttributeDefinitionDTO {
     private String inputType;
 
     private boolean isRequired;
+
+    private java.util.List<String> options;
 }
 
