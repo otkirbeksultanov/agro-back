@@ -8,7 +8,7 @@ import java.util.HashSet;
 import java.util.Set;
 
 @Entity
-@Table(name = "categories")
+@Table(name = "categories", schema = "public")
 @Getter
 @Setter
 @NoArgsConstructor
@@ -35,6 +35,7 @@ public class Category {
     @ManyToMany
     @JoinTable(
             name = "category_attribute_definitions",
+            schema = "public",
             joinColumns = @JoinColumn(name = "category_id"),
             inverseJoinColumns = @JoinColumn(name = "attribute_definition_id")
     )

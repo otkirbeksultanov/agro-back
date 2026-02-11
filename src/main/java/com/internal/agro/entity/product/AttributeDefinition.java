@@ -9,7 +9,7 @@ import java.util.HashSet;
 import java.util.Set;
 
 @Entity
-@Table(name = "attribute_definitions")
+@Table(name = "attribute_definitions", schema = "public")
 @Getter
 @Setter
 @NoArgsConstructor
@@ -26,8 +26,8 @@ public class AttributeDefinition {
     private String inputType;
     private boolean isRequired;
 
-    @ElementCollection
-    @CollectionTable(name = "attribute_options", joinColumns = @JoinColumn(name = "attribute_definition_id"))
+    @ElementCollection(fetch = FetchType.EAGER)
+    @CollectionTable(name = "attribute_options", schema = "public", joinColumns = @JoinColumn(name = "attribute_definition_id"))
     @Column(name = "option_value")
     @Builder.Default
     private java.util.List<String> options = new java.util.ArrayList<>();
