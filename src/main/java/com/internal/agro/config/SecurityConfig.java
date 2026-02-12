@@ -68,7 +68,7 @@ public class SecurityConfig {
                         .requestMatchers("/api/v1/campaigns/**").hasRole("FARMER")
                         .requestMatchers("/api/v1/sales/**").hasRole("FARMER")
                         .requestMatchers("/api/v1/metrics/**").hasRole("FARMER")
-                        .requestMatchers("/api/v1/customer/**", "api/v1/cart/**", "api/v1/addresses/**").hasRole("CUSTOMER")
+                        .requestMatchers("/api/v1/customer/**", "/api/v1/cart/**", "/api/v1/addresses/**").authenticated()
                         .requestMatchers("/api/v1/admin/**").hasRole("ADMIN")
                         .anyRequest().authenticated()
                 )
