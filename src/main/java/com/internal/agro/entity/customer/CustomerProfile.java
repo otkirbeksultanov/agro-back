@@ -48,4 +48,8 @@ public class CustomerProfile extends Auditable {
 
     @OneToMany(mappedBy = "customerProfile", cascade = CascadeType.ALL, orphanRemoval = true)
     private List<PaymentCard> paymentCards = new ArrayList<>();
+
+    @Column(name = "is_active")
+    @Builder.Default
+    private boolean isActive = true;
 }

@@ -97,5 +97,9 @@ public class FarmerProfile extends Auditable {
         PENDING, APPROVED, REJECTED
     }
 
+    @Column(name = "is_active")
+    @Builder.Default
+    private boolean isActive = true;
+
     private String avatarUrl;
 }

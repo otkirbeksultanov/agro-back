@@ -1,5 +1,6 @@
 package com.internal.agro.util;
 
+import com.internal.agro.entity.customer.CustomerProfile;
 import com.internal.agro.service.CustomerService;
 import jakarta.servlet.FilterChain;
 import jakarta.servlet.ServletException;
@@ -34,6 +35,13 @@ public class ProfileAutoCreateFilter extends OncePerRequestFilter {
             String lastName = jwt.getClaimAsString("family_name");
 
             customerService.createIfNotExists(keycloakId, email, firstName, lastName);
+            
+            CustomerProfile profile = customerService.getProfileByUserId(keycloakId);
+            if (!profile.isActive()) {
+                response.setStatus(HttpServletResponse.SC_FORBIDDEN);
+                response.getWriter().write("Account is blocked");
+                return;
+            }
         }
 
         filterChain.doFilter(request, response);
