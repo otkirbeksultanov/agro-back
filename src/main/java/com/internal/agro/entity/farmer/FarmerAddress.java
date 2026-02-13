@@ -4,6 +4,7 @@ import jakarta.persistence.*;
 import lombok.*;
 
 @Entity
+@Table(name = "farmer_addresses", schema = "public")
 @Getter
 @Setter
 @NoArgsConstructor
