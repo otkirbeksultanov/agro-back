@@ -179,7 +179,7 @@ public class ProductServiceImpl implements ProductService {
         }
 
         if (request.getLogistics() != null) {
-            ProductLogistics logistics = ProductLogisticsMapper.INSTANCE.toEntity(request.getLogistics());
+            ProductLogistics logistics = productLogisticsMapper.toEntity(request.getLogistics());
             logistics.setProduct(product);
             productLogisticsRepository.save(logistics);
         }
@@ -266,6 +266,25 @@ public class ProductServiceImpl implements ProductService {
             if (!hasPrimary) {
                 product.getImages().get(0).setIsPrimary(true);
             }
+        }
+        
+        if (request.getLogistics() != null) {
+            ProductLogistics existingLogistics = productLogisticsRepository.findByProduct(product);
+            if (existingLogistics == null) {
+                existingLogistics = new ProductLogistics();
+                existingLogistics.setProduct(product);
+            }
+            
+            ProductLogistics updatedLogistics = productLogisticsMapper.toEntity(request.getLogistics());
+            existingLogistics.setIsPerishable(updatedLogistics.getIsPerishable());
+            existingLogistics.setShelfLife(updatedLogistics.getShelfLife());
+            existingLogistics.setStorageTemperature(updatedLogistics.getStorageTemperature());
+            existingLogistics.setDeliveryType(updatedLogistics.getDeliveryType());
+            existingLogistics.setWeightKg(updatedLogistics.getWeightKg());
+            existingLogistics.setVolumeM3(updatedLogistics.getVolumeM3());
+            existingLogistics.setRequiresRefrigeration(updatedLogistics.getRequiresRefrigeration());
+            
+            productLogisticsRepository.save(existingLogistics);
         }
 
         Product updated = productRepository.save(product);

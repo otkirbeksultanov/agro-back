@@ -99,6 +99,9 @@ public class Product extends Auditable {
     @OneToMany(mappedBy = "product", cascade = CascadeType.ALL, orphanRemoval = true)
     private List<ProductRating> ratings = new ArrayList<>();
 
+    @OneToOne(mappedBy = "product", cascade = CascadeType.ALL, orphanRemoval = true)
+    private ProductLogistics logistics;
+
     public Double getAverageRating() {
         if (ratings == null || ratings.isEmpty()) {
             return 0.0;

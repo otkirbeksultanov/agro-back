@@ -29,6 +29,7 @@ public class FarmerProfileDto {
 
     private String iinBin;
     private String farmAddress;
+    private AddressDto address;
 
     private String bankName;
     private String ibanNumber;

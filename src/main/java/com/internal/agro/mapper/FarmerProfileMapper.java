@@ -11,7 +11,7 @@ import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
 
-@Mapper(componentModel = "spring")
+@Mapper(componentModel = "spring", uses = {FarmerAddressMapper.class})
 public interface FarmerProfileMapper {
 
     @Mapping(target = "qualityDocsPath", source = "qualityDocsPath", qualifiedByName = "stringToList")

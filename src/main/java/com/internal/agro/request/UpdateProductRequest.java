@@ -57,5 +57,7 @@ public class UpdateProductRequest {
     private Long listingTypeId;
     
     private List<Long> existingImageIds;
+    
+    private ProductLogisticsRequest logistics;
 }
 

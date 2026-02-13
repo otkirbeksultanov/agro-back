@@ -15,12 +15,18 @@ public class ProductLogistics {
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
-    @OneToOne
+    @OneToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "product_id")
     private Product product;
 
-    private Boolean perishable;
+    private Boolean isPerishable;
+    private Integer shelfLife;
+    private Integer storageTemperature;
+
+    @Enumerated(EnumType.STRING)
+    private DeliveryType deliveryType;
+
     private Double weightKg;
     private Double volumeM3;
-    private Boolean allowIntercity;
     private Boolean requiresRefrigeration;
 }

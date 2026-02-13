@@ -1,6 +1,7 @@
 package com.internal.agro.response;
 
 
+import com.internal.agro.dto.FarmerInfoDto;
 import com.internal.agro.entity.product.UnitType;
 import lombok.Data;
 
@@ -19,4 +20,7 @@ public class CartItemResponse {
     private Double subtotal;
     private Integer availableQuantity;
     private Boolean outOfStock;
+
+    private FarmerInfoDto farmerInfo;
+    private ProductLogisticsResponse logistics;
 }

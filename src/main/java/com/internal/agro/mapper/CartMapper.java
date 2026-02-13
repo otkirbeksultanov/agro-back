@@ -9,7 +9,7 @@ import org.mapstruct.Mapping;
 
 import java.util.List;
 
-@Mapper(componentModel = "spring")
+@Mapper(componentModel = "spring", uses = {FarmerInfoDtoMapper.class, ProductLogisticsMapper.class})
 public interface CartMapper {
 
     @Mapping(source = "product.id", target = "productId")
@@ -18,6 +18,8 @@ public interface CartMapper {
     @Mapping(source = "product.mainImage", target = "productImage")
     @Mapping(source = "product.unit", target = "unit")
     @Mapping(source = "product.price", target = "basePrice")
+    @Mapping(source = "product.farmer", target = "farmerInfo")
+    @Mapping(source = "product.logistics", target = "logistics")
     @Mapping(target = "discountPercent", expression = "java(item.getProduct().getPrice() > item.getPriceAtAddition() ? (double) Math.round((1 - item.getPriceAtAddition() / item.getProduct().getPrice()) * 100) : 0.0)")
     @Mapping(target = "subtotal", expression = "java(item.getSubtotal())")
     @Mapping(target = "availableQuantity", expression = "java(item.getProduct().getStockQuantity())")
