@@ -107,8 +107,8 @@ public class OrderServiceImpl implements OrderService {
                         && farmer.getAddress().getLatitude() != null && farmer.getAddress().getLongitude() != null) {
 
                     double dist = DistanceUtils.calculateDistance(
-                            Double.parseDouble(farmer.getAddress().getLatitude()),
-                            Double.parseDouble(farmer.getAddress().getLongitude()),
+                            farmer.getAddress().getLatitude(),
+                            farmer.getAddress().getLongitude(),
                             Double.parseDouble(address.getLatitude()),
                             Double.parseDouble(address.getLongitude()));
 

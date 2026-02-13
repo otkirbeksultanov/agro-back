@@ -179,17 +179,17 @@ public class FarmerServiceImpl implements FarmerService {
         entity.setIbanNumber(ibanNumber);
 
         if (entity.getAddress() == null) {
-            entity.setAddress(new com.internal.agro.entity.customer.Address());
+            entity.setAddress(new com.internal.agro.entity.farmer.FarmerAddress());
         }
 
-        com.internal.agro.entity.customer.Address addr = entity.getAddress();
+        com.internal.agro.entity.farmer.FarmerAddress addr = entity.getAddress();
         addr.setFullAddress(farmAddress);
-        addr.setLatitude(latitude);
-        addr.setLongitude(longitude);
-        // Set some defaults for the Address entity fields if needed, or just these
-        addr.setCity("Unknown"); // Or parse from farmAddress if possible
+        
+        if (latitude != null) addr.setLatitude(Double.parseDouble(latitude));
+        if (longitude != null) addr.setLongitude(Double.parseDouble(longitude));
+        
+        addr.setCity("Unknown"); 
         addr.setStreet("Unknown");
-        addr.setHouse("Unknown");
 
         return farmerProfileMapper.toDto(farmerProfileRepository.save(entity));
     }

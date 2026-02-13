@@ -239,13 +239,13 @@ public class CartServiceImpl implements CartService {
                 if (farmer.getAddress() != null && 
                     customerAddress.getLatitude() != null && !customerAddress.getLatitude().isEmpty() &&
                     customerAddress.getLongitude() != null && !customerAddress.getLongitude().isEmpty() &&
-                    farmer.getAddress().getLatitude() != null && !farmer.getAddress().getLatitude().isEmpty() &&
-                    farmer.getAddress().getLongitude() != null && !farmer.getAddress().getLongitude().isEmpty()) {
+                    farmer.getAddress().getLatitude() != null && 
+                    farmer.getAddress().getLongitude() != null) {
 
                     try {
                         double dist = DistanceUtils.calculateDistance(
-                                Double.parseDouble(farmer.getAddress().getLatitude()),
-                                Double.parseDouble(farmer.getAddress().getLongitude()),
+                                farmer.getAddress().getLatitude(),
+                                farmer.getAddress().getLongitude(),
                                 Double.parseDouble(customerAddress.getLatitude()),
                                 Double.parseDouble(customerAddress.getLongitude()));
 
