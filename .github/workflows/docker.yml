@@ -35,12 +35,6 @@ jobs:
             ghcr.io/otkirbeksultanov/agro-back:latest
             ghcr.io/otkirbeksultanov/agro-back:${{ github.sha }}
 
-      - name: Trigger Watchtower Update
-        if: success()
-        run: |
-          curl -H "Authorization: Bearer meradasuzuki17" \
-          http://194.110.55.168:8090/v1/update
-
       - name: Telegram success
         if: success()
         run: |
