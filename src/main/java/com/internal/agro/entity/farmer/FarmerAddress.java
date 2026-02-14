@@ -27,10 +27,8 @@ public class FarmerAddress {
     @Column(nullable = false, length = 500)
     private String fullAddress;
 
-    @Column(precision = 10, scale = 7)
     private Double longitude;
 
-    @Column(precision = 10, scale = 7)
     private Double latitude;
 
     private String notes;
