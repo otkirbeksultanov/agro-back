@@ -5,13 +5,13 @@ spring:
         jwt:
           issuer-uri: https://auth.test.traffic.com.kz/realms/marketplace
   datasource:
-    url: jdbc:postgresql://postgres:5432/agro
+    url: jdbc:postgresql://localhost:5432/agro
     username: postgres
     password: postgres
     driver-class-name: org.postgresql.Driver
   jpa:
     hibernate:
-      ddl-auto: update
+      ddl-auto: none
     show-sql: false
     properties:
       hibernate:
