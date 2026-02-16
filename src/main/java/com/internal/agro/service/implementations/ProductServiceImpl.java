@@ -15,6 +15,8 @@ import com.internal.agro.response.ProductListDto;
 import com.internal.agro.response.ProductResponse;
 import com.internal.agro.service.ProductService;
 import com.internal.agro.util.SecurityUtils;
+import jakarta.persistence.criteria.Root;
+import jakarta.persistence.criteria.Subquery;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.*;
 import org.springframework.data.jpa.domain.Specification;
@@ -93,7 +95,17 @@ public class ProductServiceImpl implements ProductService {
             spec = spec.and((root, query, cb) -> cb.lessThanOrEqualTo(root.get("finalPrice"), maxPrice));
         }
         if (categoryIds != null && !categoryIds.isEmpty()) {
-            spec = spec.and((root, query, cb) -> root.join("categories").get("id").in(categoryIds));
+            spec = spec.and((root, query, cb) -> {
+                // Use a subquery to avoid join-induced duplicates and subsequent SELECT DISTINCT on JSON columns
+                Subquery<Long> subquery = query.subquery(Long.class);
+                Root<Product> subRoot = subquery.from(Product.class);
+                subquery.select(subRoot.get("id"))
+                        .where(
+                            cb.equal(subRoot.get("id"), root.get("id")),
+                            subRoot.join("categories").get("id").in(categoryIds)
+                        );
+                return cb.exists(subquery);
+            });
         }
         if (minRating != null) {
             spec = spec.and((root, query, cb) -> cb.greaterThanOrEqualTo(root.get("averageRating"), minRating));

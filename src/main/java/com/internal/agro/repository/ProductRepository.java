@@ -25,27 +25,33 @@ public interface ProductRepository extends JpaRepository<Product, Long>, JpaSpec
     Product getProductBySlug(String slug);
 
     @Query("""
-        SELECT DISTINCT p FROM Product p
-        LEFT JOIN p.categories c
-        LEFT JOIN p.productType pt
-        WHERE (LOWER(p.title) LIKE LOWER(CONCAT('%', :query, '%'))
-           OR LOWER(p.description) LIKE LOWER(CONCAT('%', :query, '%'))
-           OR LOWER(c.name) LIKE LOWER(CONCAT('%', :query, '%'))
-           OR LOWER(pt.name) LIKE LOWER(CONCAT('%', :query, '%')))
-           AND p.status = 'PUBLISHED'
-           AND p.isActive = true
+        SELECT p FROM Product p
+        WHERE p.id IN (
+            SELECT DISTINCT p2.id FROM Product p2
+            LEFT JOIN p2.categories c
+            LEFT JOIN p2.productType pt
+            WHERE (LOWER(p2.title) LIKE LOWER(CONCAT('%', :query, '%'))
+               OR LOWER(p2.description) LIKE LOWER(CONCAT('%', :query, '%'))
+               OR LOWER(c.name) LIKE LOWER(CONCAT('%', :query, '%'))
+               OR LOWER(pt.name) LIKE LOWER(CONCAT('%', :query, '%')))
+               AND p2.status = 'PUBLISHED'
+               AND p2.isActive = true
+        )
     """)
     List<Product> searchByName(@Param("query") String query, Pageable pageable);
 
     @Query("""
-        SELECT DISTINCT p FROM Product p
-        LEFT JOIN p.categories c
-        LEFT JOIN p.productType pt
-        WHERE p.farmer = :farmer
-          AND (LOWER(p.title) LIKE LOWER(CONCAT('%', :query, '%'))
-           OR LOWER(p.description) LIKE LOWER(CONCAT('%', :query, '%'))
-           OR LOWER(c.name) LIKE LOWER(CONCAT('%', :query, '%'))
-           OR LOWER(pt.name) LIKE LOWER(CONCAT('%', :query, '%')))
+        SELECT p FROM Product p
+        WHERE p.id IN (
+            SELECT DISTINCT p2.id FROM Product p2
+            LEFT JOIN p2.categories c
+            LEFT JOIN p2.productType pt
+            WHERE p2.farmer = :farmer
+              AND (LOWER(p2.title) LIKE LOWER(CONCAT('%', :query, '%'))
+               OR LOWER(p2.description) LIKE LOWER(CONCAT('%', :query, '%'))
+               OR LOWER(c.name) LIKE LOWER(CONCAT('%', :query, '%'))
+               OR LOWER(pt.name) LIKE LOWER(CONCAT('%', :query, '%')))
+        )
     """)
     List<Product> searchByName(@Param("query") String query, FarmerProfile farmer);
 

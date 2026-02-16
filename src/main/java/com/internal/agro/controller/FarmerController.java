@@ -29,6 +29,11 @@ public class FarmerController {
         return ResponseEntity.ok(farmerProfileDto);
     }
 
+    @GetMapping("/all")
+    public ResponseEntity<List<FarmerProfileDto>> getAllVerifiedFarmers() {
+        return ResponseEntity.ok(farmerService.getAllVerifiedFarmers());
+    }
+
     @GetMapping("/{id}")
     public ResponseEntity<FarmerProfileDto> getFarmerProfileById(@PathVariable Long id) {
         return ResponseEntity.ok(farmerService.getProfileById(id));
@@ -114,10 +119,5 @@ public class FarmerController {
     public ResponseEntity<Void> deleteProfile(@PathVariable Long id) {
         farmerService.deleteProfile(id);
         return ResponseEntity.noContent().build();
-    }
-
-    @GetMapping("/all")
-    public ResponseEntity<List<FarmerProfileDto>> getAllVerifiedFarmers() {
-        return ResponseEntity.ok(farmerService.getAllVerifiedFarmers());
     }
 }
