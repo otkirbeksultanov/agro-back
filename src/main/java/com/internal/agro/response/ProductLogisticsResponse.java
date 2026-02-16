@@ -3,6 +3,8 @@ package com.internal.agro.response;
 import com.internal.agro.entity.product.DeliveryType;
 import lombok.*;
 
+import java.util.Set;
+
 @Getter
 @Setter
 @NoArgsConstructor
@@ -16,5 +18,6 @@ public class ProductLogisticsResponse {
 
     private Integer storageTemperature;
 
-    private DeliveryType deliveryType;
+    private Set<DeliveryType> deliveryTypes;
 }
+

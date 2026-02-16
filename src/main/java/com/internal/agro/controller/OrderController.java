@@ -1,11 +1,13 @@
 package com.internal.agro.controller;
 
 import com.internal.agro.request.order.OrderRequest;
+import com.internal.agro.response.order.CartDeliveryInfoResponse;
 import com.internal.agro.response.order.FarmerOrderStatsResponse;
 import com.internal.agro.response.order.OrderResponse;
 import com.internal.agro.response.order.OrderStatsResponse;
 import com.internal.agro.response.order.SubOrderResponse;
 import com.internal.agro.service.OrderService;
+import com.internal.agro.service.implementations.DeliveryCalculationService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.http.ResponseEntity;
@@ -21,6 +23,14 @@ import java.util.List;
 public class OrderController {
 
     private final OrderService orderService;
+    private final DeliveryCalculationService deliveryCalculationService;
+
+    @PreAuthorize("hasRole('CUSTOMER')")
+    @GetMapping("/delivery-options")
+    public ResponseEntity<List<CartDeliveryInfoResponse>> getDeliveryOptions(
+            @RequestParam Long addressId) {
+        return ResponseEntity.ok(deliveryCalculationService.calculateDeliveryOptions(addressId));
+    }
 
     @PreAuthorize("hasRole('CUSTOMER')")
     @PostMapping("/from-cart")
@@ -102,3 +112,4 @@ public class OrderController {
         return ResponseEntity.ok(orderService.getFarmerOrderStats(startDate, endDate));
     }
 }
+

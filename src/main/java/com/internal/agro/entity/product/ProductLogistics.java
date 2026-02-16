@@ -3,6 +3,9 @@ package com.internal.agro.entity.product;
 import jakarta.persistence.*;
 import lombok.*;
 
+import java.util.EnumSet;
+import java.util.Set;
+
 @Entity
 @Getter
 @Setter
@@ -23,8 +26,12 @@ public class ProductLogistics {
     private Integer shelfLife;
     private Integer storageTemperature;
 
+    @ElementCollection(fetch = FetchType.EAGER)
     @Enumerated(EnumType.STRING)
-    private DeliveryType deliveryType;
+    @CollectionTable(name = "product_delivery_types", joinColumns = @JoinColumn(name = "product_logistics_id"))
+    @Column(name = "delivery_type")
+    @Builder.Default
+    private Set<DeliveryType> deliveryTypes = EnumSet.noneOf(DeliveryType.class);
 
     private Double weightKg;
     private Double volumeM3;

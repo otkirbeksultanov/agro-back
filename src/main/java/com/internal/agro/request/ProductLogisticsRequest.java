@@ -5,6 +5,8 @@ import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Min;
 import lombok.*;
 
+import java.util.Set;
+
 @Getter
 @Setter
 @NoArgsConstructor
@@ -21,6 +23,7 @@ public class ProductLogisticsRequest {
     @Max(value = 50, message = "Storage temperature seems unrealistic")
     private Integer storageTemperature;
 
-    private DeliveryType deliveryType;
+    private Set<DeliveryType> deliveryTypes;
 }
+
 
