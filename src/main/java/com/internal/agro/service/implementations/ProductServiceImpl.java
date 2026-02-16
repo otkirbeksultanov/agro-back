@@ -279,7 +279,7 @@ public class ProductServiceImpl implements ProductService {
             existingLogistics.setIsPerishable(updatedLogistics.getIsPerishable());
             existingLogistics.setShelfLife(updatedLogistics.getShelfLife());
             existingLogistics.setStorageTemperature(updatedLogistics.getStorageTemperature());
-            existingLogistics.setDeliveryType(updatedLogistics.getDeliveryType());
+            existingLogistics.setDeliveryTypes(updatedLogistics.getDeliveryTypes());
             existingLogistics.setWeightKg(updatedLogistics.getWeightKg());
             existingLogistics.setVolumeM3(updatedLogistics.getVolumeM3());
             existingLogistics.setRequiresRefrigeration(updatedLogistics.getRequiresRefrigeration());
