@@ -11,10 +11,12 @@ import com.internal.agro.response.farmer.FarmerNotificationSettingsResponse;
 import com.internal.agro.service.FarmerSettingsService;
 import com.internal.agro.util.SecurityUtils;
 import lombok.RequiredArgsConstructor;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
 
 @RestController
 @RequestMapping("/api/v1/farmer/settings")
+@PreAuthorize("hasRole('FARMER')")
 @RequiredArgsConstructor
 public class FarmerSettingsController {
 
