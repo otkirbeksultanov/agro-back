@@ -16,5 +16,7 @@ public interface FarmerProfileRepository extends JpaRepository<FarmerProfile, Lo
     boolean existsByIinBin(String iinBin);
 
     FarmerProfile getByUserId(String userId);
+
+    java.util.List<FarmerProfile> findByVerificationStatusOrderByFarmNameAsc(FarmerProfile.VerificationStatus status);
 }
 

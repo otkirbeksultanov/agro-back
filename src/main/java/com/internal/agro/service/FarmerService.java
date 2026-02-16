@@ -29,4 +29,6 @@ public interface FarmerService {
                         List<MultipartFile> qualityDocs);
 
         void deleteProfile(Long id);
+
+        List<FarmerProfileDto> getAllVerifiedFarmers();
 }

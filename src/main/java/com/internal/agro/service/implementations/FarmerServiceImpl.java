@@ -255,4 +255,12 @@ public class FarmerServiceImpl implements FarmerService {
     public void deleteProfile(Long id) {
         farmerProfileRepository.deleteById(id);
     }
+
+    @Override
+    public List<FarmerProfileDto> getAllVerifiedFarmers() {
+        return farmerProfileRepository.findByVerificationStatusOrderByFarmNameAsc(FarmerProfile.VerificationStatus.APPROVED)
+                .stream()
+                .map(entity -> enrichDto(farmerProfileMapper.toDto(entity), entity.getId()))
+                .collect(Collectors.toList());
+    }
 }

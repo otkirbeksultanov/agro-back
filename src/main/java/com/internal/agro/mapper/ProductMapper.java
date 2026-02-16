@@ -160,7 +160,7 @@ public interface ProductMapper {
                                 .officialContactFio(farmer.getOfficialContactFio())
                                 .contactPhone(farmer.getContactPhone())
                                 .contactEmail(farmer.getContactEmail())
-                                .farmAddress(farmer.getFarmAddress())
+                                .farmAddress(farmer.getAddress() != null ? farmer.getAddress().getFullAddress() : farmer.getFarmAddress())
                                 .legalStatus(farmer.getLegalStatus())
                                 .iinBin(farmer.getIinBin())
                                 .isVerified(farmer.isVerified())

@@ -76,7 +76,8 @@ public class ProductServiceImpl implements ProductService {
             Double minRating,
             String sortBy,
             String sortOrder,
-            String search
+            String search,
+            Long farmerId
     ) {
         Pageable pageable = PageRequest.of(pageNumber, pageSize, getSort(sortBy, sortOrder));
 
@@ -96,6 +97,9 @@ public class ProductServiceImpl implements ProductService {
         }
         if (minRating != null) {
             spec = spec.and((root, query, cb) -> cb.greaterThanOrEqualTo(root.get("averageRating"), minRating));
+        }
+        if (farmerId != null) {
+            spec = spec.and((root, query, cb) -> cb.equal(root.get("farmer").get("id"), farmerId));
         }
 
         if (search != null && !search.isBlank()) {

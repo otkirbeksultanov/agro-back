@@ -115,4 +115,9 @@ public class FarmerController {
         farmerService.deleteProfile(id);
         return ResponseEntity.noContent().build();
     }
+
+    @GetMapping("/all")
+    public ResponseEntity<List<FarmerProfileDto>> getAllVerifiedFarmers() {
+        return ResponseEntity.ok(farmerService.getAllVerifiedFarmers());
+    }
 }

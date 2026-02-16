@@ -81,10 +81,11 @@ public class ProductController {
             @RequestParam(required = false) Double minRating,
             @RequestParam(required = false, defaultValue = "newest") String sortBy,
             @RequestParam(required = false, defaultValue = "desc") String sortOrder,
-            @RequestParam(required = false) String search
+            @RequestParam(required = false) String search,
+            @RequestParam(required = false) Long farmerId
     ) {
         Page<ProductListDto> page = productService.getPublishedProducts(
-                pageNumber, pageSize, minPrice, maxPrice, categoryIds, minRating, sortBy, sortOrder, search
+                pageNumber, pageSize, minPrice, maxPrice, categoryIds, minRating, sortBy, sortOrder, search, farmerId
         );
 
         return new PageResponse<>(

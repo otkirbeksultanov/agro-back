@@ -33,7 +33,8 @@ public interface ProductService {
             Double minRating,
             String sortBy,
             String sortOrder,
-            String search
+            String search,
+            Long farmerId
     );
 
     Page<ProductListDto> searchProducts(String query, Pageable pageable);
