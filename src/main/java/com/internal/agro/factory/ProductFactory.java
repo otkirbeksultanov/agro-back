@@ -54,6 +54,7 @@ public class ProductFactory {
                 .description(request.getDescription())
                 .price(request.getPrice())
                 .stockQuantity(request.getStockQuantity())
+                .availableFrom(request.getAvailableFrom())
                 .minOrderQuantity(request.getMinOrderQuantity() != null ? request.getMinOrderQuantity() : 1)
                 .unit(request.getUnit())
                 .farmer(farmer)

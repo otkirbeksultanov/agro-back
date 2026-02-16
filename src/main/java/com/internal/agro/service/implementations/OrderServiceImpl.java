@@ -91,102 +91,114 @@ public class OrderServiceImpl implements OrderService {
                 .collect(Collectors.groupingBy(item -> item.getProduct().getFarmer()));
 
         double orderTotal = 0.0;
-        List<SubOrder> subOrders = new ArrayList<>();
+        List<SubOrder> subOrdersList = new ArrayList<>();
 
         for (Map.Entry<FarmerProfile, List<CartItem>> entry : itemsByFarmer.entrySet()) {
             FarmerProfile farmer = entry.getKey();
             List<CartItem> farmerItems = entry.getValue();
 
-            boolean hasPerishable = farmerItems.stream()
-                    .anyMatch(i -> Boolean.TRUE.equals(i.getProduct().getIsPerishable()));
+            // Group items from the same farmer by availableFrom date
+            // Items are grouped together if their availableFrom dates are within 7 days
+            Map<LocalDate, List<CartItem>> groupedByDate = new HashMap<>();
+            for (CartItem item : farmerItems) {
+                LocalDate date = item.getProduct().getAvailableFrom();
+                if (date == null) date = LocalDate.now(); // Treatment for RETAIL items
 
-            boolean isHubDelivery = false;
-
-            if (hasPerishable) {
-                if (farmer.getAddress() != null && address.getLatitude() != null && address.getLongitude() != null
-                        && farmer.getAddress().getLatitude() != null && farmer.getAddress().getLongitude() != null) {
-
-                    double dist = DistanceUtils.calculateDistance(
-                            farmer.getAddress().getLatitude(),
-                            farmer.getAddress().getLongitude(),
-                            Double.parseDouble(address.getLatitude()),
-                            Double.parseDouble(address.getLongitude()));
-
-                    if (dist > 30.0) {
-                        isHubDelivery = true;
+                boolean added = false;
+                for (LocalDate existingDate : groupedByDate.keySet()) {
+                    if (Math.abs(ChronoUnit.DAYS.between(date, existingDate)) <= 7) {
+                        groupedByDate.get(existingDate).add(item);
+                        added = true;
+                        break;
                     }
+                }
+                if (!added) {
+                    List<CartItem> newGroup = new ArrayList<>();
+                    newGroup.add(item);
+                    groupedByDate.put(date, newGroup);
+                }
+            }
+
+            for (List<CartItem> group : groupedByDate.values()) {
+                boolean hasPerishable = group.stream()
+                        .anyMatch(i -> Boolean.TRUE.equals(i.getProduct().getIsPerishable()));
+
+                boolean isHubDelivery = false;
+                // ... (hub delivery logic remains same)
+                if (hasPerishable) {
+                    if (farmer.getAddress() != null && address.getLatitude() != null && address.getLongitude() != null
+                            && farmer.getAddress().getLatitude() != null && farmer.getAddress().getLongitude() != null) {
+                        double dist = DistanceUtils.calculateDistance(
+                                farmer.getAddress().getLatitude(),
+                                farmer.getAddress().getLongitude(),
+                                Double.parseDouble(address.getLatitude()),
+                                Double.parseDouble(address.getLongitude()));
+                        if (dist > 30.0) isHubDelivery = true;
+                    } else { isHubDelivery = true; }
                 } else {
-                    isHubDelivery = true;
-                }
-            } else {
-                isHubDelivery = farmerSettingsFacade.canDeliverViaHub(farmer.getId());
-            }
-
-            // Calculate delivery type and price
-            DeliveryType deliveryType;
-            double deliveryPrice = 0.0;
-
-            if (isHubDelivery) {
-                deliveryType = DeliveryType.INTERCITY;
-                deliveryPrice = 1500.0; // Hub delivery base price
-            } else if (hasPerishable) {
-                deliveryType = DeliveryType.EXPRESS;
-                deliveryPrice = 800.0; // Express for perishables
-            } else {
-                deliveryType = DeliveryType.LOCAL;
-                deliveryPrice = 500.0; // Standard local delivery
-            }
-
-            SubOrder subOrder = SubOrder.builder()
-                    .order(order)
-                    .farmer(farmer)
-                    .status(OrderStatus.CREATED)
-                    .deliveryType(deliveryType)
-                    .deliveryPrice(deliveryPrice)
-                    .isHubDelivery(isHubDelivery)
-                    .build();
-
-            if (subOrder.getItems() == null) {
-                subOrder.setItems(new ArrayList<>());
-            }
-
-            double subTotal = 0.0;
-
-            for (CartItem cartItem : farmerItems) {
-                Product product = cartItem.getProduct();
-                int remainingStock = product.getStockQuantity() - cartItem.getQuantity();
-                if (remainingStock < 0) {
-                    throw new BusinessException("Not enough stock for product: " + product.getTitle());
+                    isHubDelivery = farmerSettingsFacade.canDeliverViaHub(farmer.getId());
                 }
 
-                product.setStockQuantity(remainingStock);
-                product.setOrdersCount(product.getOrdersCount() + 1);
-                if (remainingStock == 0) {
-                    product.setStatus(ProductStatus.ARCHIVED);
-                }
+                DeliveryType deliveryType;
+                double deliveryPrice = 0.0;
+                if (isHubDelivery) { deliveryType = DeliveryType.INTERCITY; deliveryPrice = 1500.0; }
+                else if (hasPerishable) { deliveryType = DeliveryType.EXPRESS; deliveryPrice = 800.0; }
+                else { deliveryType = DeliveryType.LOCAL; deliveryPrice = 500.0; }
 
-                Campaign activeCampaign = getActiveCampaignForProduct(product);
+                boolean hasPreorder = group.stream()
+                        .anyMatch(i -> i.getProduct().getListingType() != null && "PREORDER".equals(i.getProduct().getListingType().getCode()));
 
-                OrderItem orderItem = OrderItem.builder()
-                        .subOrder(subOrder)
-                        .product(product)
-                        .quantity(cartItem.getQuantity())
-                        .priceAtOrder(cartItem.getPriceAtAddition())
-                        .originalPriceAtOrder(product.getPrice())
-                        .campaign(activeCampaign)
-                        .subtotal(cartItem.getSubtotal())
+                SubOrder subOrder = SubOrder.builder()
+                        .order(order)
+                        .farmer(farmer)
+                        .status(hasPreorder ? OrderStatus.WAITING_FOR_HARVEST : OrderStatus.CREATED)
+                        .deliveryType(deliveryType)
+                        .deliveryPrice(deliveryPrice)
+                        .isHubDelivery(isHubDelivery)
+                        .items(new ArrayList<>())
                         .build();
 
-                subOrder.getItems().add(orderItem);
-                subTotal += cartItem.getSubtotal();
+                double subTotal = 0.0;
+                for (CartItem cartItem : group) {
+                    Product product = cartItem.getProduct();
+                    int remainingStock = product.getStockQuantity() - cartItem.getQuantity();
+                    if (remainingStock < 0) {
+                        throw new BusinessException("Not enough stock for product: " + product.getTitle());
+                    }
+                    product.setStockQuantity(remainingStock);
+                    product.setOrdersCount(product.getOrdersCount() + 1);
+                    // REQ: Don't archive automatically when stock reaches 0
+                    
+                    Campaign activeCampaign = getActiveCampaignForProduct(product);
+                    boolean isPreorder = product.getListingType() != null && "PREORDER".equals(product.getListingType().getCode());
+
+                    OrderItem orderItem = OrderItem.builder()
+                            .subOrder(subOrder)
+                            .product(product)
+                            .quantity(cartItem.getQuantity())
+                            .priceAtOrder(cartItem.getPriceAtAddition())
+                            .originalPriceAtOrder(product.getPrice())
+                            .campaign(activeCampaign)
+                            .isPreorder(isPreorder)
+                            .estimatedDelivery(product.getAvailableFrom())
+                            .subtotal(cartItem.getSubtotal())
+                            .build();
+
+                    subOrder.getItems().add(orderItem);
+                    subTotal += cartItem.getSubtotal();
+                }
+
+                subOrder.setTotalAmount(subTotal + deliveryPrice);
+                subOrderRepository.save(subOrder);
+                orderTotal += subTotal + deliveryPrice;
+                subOrdersList.add(subOrder);
             }
+        }
 
-            // Add delivery price to subtotal
-            subOrder.setTotalAmount(subTotal + deliveryPrice);
-            subOrderRepository.save(subOrder);
-
-            orderTotal += subTotal + deliveryPrice;
-            subOrders.add(subOrder);
+        // Finalize main order status
+        boolean anyPreorder = subOrdersList.stream().anyMatch(so -> so.getStatus() == OrderStatus.WAITING_FOR_HARVEST);
+        if (anyPreorder) {
+            order.setStatus(OrderStatus.WAITING_FOR_HARVEST);
         }
 
         order.setTotalAmount(orderTotal);
@@ -212,7 +224,7 @@ public class OrderServiceImpl implements OrderService {
 
         OrderResponse response = orderMapper.toResponse(order);
         response.setSubOrders(
-                subOrders.stream()
+                subOrdersList.stream()
                         .map(orderMapper::toSubOrderResponse)
                         .collect(Collectors.toList()));
 

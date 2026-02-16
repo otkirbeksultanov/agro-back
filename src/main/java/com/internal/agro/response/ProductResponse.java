@@ -4,6 +4,7 @@ import com.internal.agro.entity.product.ProductStatus;
 import com.internal.agro.entity.product.UnitType;
 import lombok.*;
 
+import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.List;
 
@@ -24,6 +25,7 @@ public class ProductResponse {
 
     private Integer stockQuantity;
     private Integer minOrderQuantity;
+    private LocalDate availableFrom;
 
     private UnitType unit;
     private Boolean deliveryAvailable;

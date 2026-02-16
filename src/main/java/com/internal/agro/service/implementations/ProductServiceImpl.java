@@ -82,7 +82,7 @@ public class ProductServiceImpl implements ProductService {
 
         Specification<Product> spec = (root, query, cb) -> cb.and(
                 cb.equal(root.get("status"), ProductStatus.PUBLISHED),
-                cb.greaterThan(root.get("stockQuantity"), 0)
+                cb.greaterThanOrEqualTo(root.get("stockQuantity"), 0)
         );
 
         if (minPrice != null) {

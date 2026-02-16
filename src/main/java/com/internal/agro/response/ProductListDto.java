@@ -3,6 +3,7 @@ package com.internal.agro.response;
 import com.internal.agro.entity.product.UnitType;
 import lombok.*;
 
+import java.time.LocalDate;
 import java.util.List;
 
 @Getter
@@ -21,6 +22,7 @@ public class ProductListDto {
     private UnitType unit;
     private String sku;
     private Integer stockQuantity;
+    private LocalDate availableFrom;
     private List<CategoryInfo> categories;
     private String farmName;
     private Long farmerId;

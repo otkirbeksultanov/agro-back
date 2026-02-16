@@ -5,6 +5,7 @@ import com.internal.agro.entity.farmer.FarmerProfile;
 import com.internal.agro.entity.product.Product;
 import jakarta.persistence.*;
 import lombok.*;
+import java.time.LocalDate;
 
 @Entity
 @Table(name = "order_items")
@@ -34,4 +35,8 @@ public class OrderItem {
     private Double priceAtOrder;
     private Double originalPriceAtOrder;
     private Double subtotal;
+
+    @Builder.Default
+    private Boolean isPreorder = false;
+    private LocalDate estimatedDelivery;
 }

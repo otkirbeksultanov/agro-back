@@ -5,6 +5,7 @@ import com.internal.agro.entity.product.UnitType;
 import jakarta.validation.constraints.*;
 import lombok.*;
 
+import java.time.LocalDate;
 import java.util.List;
 import java.util.Map;
 
@@ -32,6 +33,8 @@ public class UpdateProductRequest {
 
     @Min(value = 1, message = "Minimum order quantity must be at least 1")
     private Integer minOrderQuantity = 1;
+
+    private LocalDate availableFrom;
 
     @NotNull(message = "Unit is required")
     private UnitType unit;

@@ -8,5 +8,6 @@ public enum OrderStatus {
     DELIVERED,
     IN_SORTING_CENTER,
     COMPLETED,
-    CANCELLED
+    CANCELLED,
+    WAITING_FOR_HARVEST
 }

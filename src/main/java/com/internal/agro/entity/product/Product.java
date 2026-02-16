@@ -9,6 +9,7 @@ import com.vladmihalcea.hibernate.type.json.JsonType;
 import jakarta.persistence.*;
 import lombok.*;
 import org.hibernate.annotations.Type;
+import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -37,6 +38,7 @@ public class Product extends Auditable {
     private Double price;
     private Double finalPrice;
     private Integer stockQuantity;
+    private LocalDate availableFrom;
 
     @Builder.Default
     private Integer minOrderQuantity = 1;

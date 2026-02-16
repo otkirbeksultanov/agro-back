@@ -73,6 +73,8 @@ public interface OrderMapper {
     @Mapping(target = "unitType", source = "product.unit")
     @Mapping(target = "farmerId", expression = "java(entity.getSubOrder().getFarmer().getId())")
     @Mapping(target = "farmerName", expression = "java(entity.getSubOrder().getFarmer().getFarmName())")
+    @Mapping(target = "isPreorder", source = "isPreorder")
+    @Mapping(target = "estimatedDelivery", source = "estimatedDelivery")
     OrderItemResponse toItemResponse(OrderItem entity);
 
     List<OrderItemResponse> toItemResponseList(List<OrderItem> items);

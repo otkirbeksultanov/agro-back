@@ -24,10 +24,29 @@ public interface ProductRepository extends JpaRepository<Product, Long>, JpaSpec
 
     Product getProductBySlug(String slug);
 
-    @Query("SELECT p FROM Product p WHERE LOWER(p.title) LIKE LOWER(CONCAT('%', :query, '%'))")
+    @Query("""
+        SELECT DISTINCT p FROM Product p
+        LEFT JOIN p.categories c
+        LEFT JOIN p.productType pt
+        WHERE (LOWER(p.title) LIKE LOWER(CONCAT('%', :query, '%'))
+           OR LOWER(p.description) LIKE LOWER(CONCAT('%', :query, '%'))
+           OR LOWER(c.name) LIKE LOWER(CONCAT('%', :query, '%'))
+           OR LOWER(pt.name) LIKE LOWER(CONCAT('%', :query, '%')))
+           AND p.status = 'PUBLISHED'
+           AND p.isActive = true
+    """)
     List<Product> searchByName(@Param("query") String query, Pageable pageable);
 
-    @Query("SELECT p FROM Product p WHERE p.farmer = :farmer AND LOWER(p.title) LIKE LOWER(CONCAT('%', :query, '%'))")
+    @Query("""
+        SELECT DISTINCT p FROM Product p
+        LEFT JOIN p.categories c
+        LEFT JOIN p.productType pt
+        WHERE p.farmer = :farmer
+          AND (LOWER(p.title) LIKE LOWER(CONCAT('%', :query, '%'))
+           OR LOWER(p.description) LIKE LOWER(CONCAT('%', :query, '%'))
+           OR LOWER(c.name) LIKE LOWER(CONCAT('%', :query, '%'))
+           OR LOWER(pt.name) LIKE LOWER(CONCAT('%', :query, '%')))
+    """)
     List<Product> searchByName(@Param("query") String query, FarmerProfile farmer);
 
     Product getProductById(Long id);
