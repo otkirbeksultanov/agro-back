@@ -37,7 +37,9 @@ public class OrderStatusTransition {
 
         // SHIPPED → IN_SORTING_CENTER (Admin/System for hub delivery)
         addTransition(OrderStatus.SHIPPED, OrderStatus.IN_SORTING_CENTER, Role.ADMIN, Role.SYSTEM);
-        addTransition(OrderStatus.SHIPPED, OrderStatus.CANCELLED, Role.ADMIN);
+        // SHIPPED → DELIVERED (Farmer for Local/Pickup delivery)
+        addTransition(OrderStatus.SHIPPED, OrderStatus.DELIVERED, Role.FARMER);
+        addTransition(OrderStatus.SHIPPED, OrderStatus.CANCELLED, Role.ADMIN, Role.FARMER);
 
         // IN_SORTING_CENTER → IN_TRANSIT (Courier accepts)
         addTransition(OrderStatus.IN_SORTING_CENTER, OrderStatus.IN_TRANSIT, Role.COURIER);
@@ -47,8 +49,8 @@ public class OrderStatusTransition {
         addTransition(OrderStatus.IN_TRANSIT, OrderStatus.DELIVERED, Role.COURIER);
         addTransition(OrderStatus.IN_TRANSIT, OrderStatus.CANCELLED, Role.ADMIN);
 
-        // DELIVERED → COMPLETED (System auto after dispute window)
-        addTransition(OrderStatus.DELIVERED, OrderStatus.COMPLETED, Role.SYSTEM, Role.ADMIN);
+        // DELIVERED → COMPLETED (System auto after dispute window OR Farmer manually confirms for pickup)
+        addTransition(OrderStatus.DELIVERED, OrderStatus.COMPLETED, Role.SYSTEM, Role.ADMIN, Role.FARMER);
 
         // COMPLETED is final - no transitions out except admin force
     }

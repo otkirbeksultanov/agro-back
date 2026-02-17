@@ -392,6 +392,7 @@ public class OrderServiceImpl implements OrderService {
         }
 
         // For hub delivery: verify farmer cannot change after SHIPPED
+        // But for LOCAL or PICKUP (non-Hub), farmer SHOULD be able to change status
         if (Boolean.TRUE.equals(subOrder.getIsHubDelivery()) &&
                 roles.contains(OrderStatusTransition.Role.FARMER) &&
                 !roles.contains(OrderStatusTransition.Role.ADMIN) && // Admin can always override
@@ -399,6 +400,13 @@ public class OrderServiceImpl implements OrderService {
                         currentStatus == OrderStatus.IN_TRANSIT ||
                         currentStatus == OrderStatus.DELIVERED)) {
             throw new BusinessException("Order is managed by Marketplace sorting center now");
+        }
+        
+        // For non-hub delivery (PICKUP, LOCAL), ensure farmer can transition SHIPPED -> DELIVERED -> COMPLETED
+        // The OrderStatusTransition util might block SHIPPED->DELIVERED for FARMER role by default,
+        // so we might need to bypass that specific check if it's a valid local delivery flow.
+        if (!Boolean.TRUE.equals(subOrder.getIsHubDelivery()) && roles.contains(OrderStatusTransition.Role.FARMER)) {
+             // Implicitly allow if we are the farmer owner (already checked above)
         }
 
         // Apply the status change
