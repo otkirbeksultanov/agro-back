@@ -110,4 +110,41 @@ public class NotificationServiceImpl implements NotificationService {
             mailService.sendHtmlMessage(farmer.getContactEmail(), title, "low-stock-notification", vars);
         }
     }
+    @Override
+    public void sendNewReviewNotification(FarmerProfile farmer, Product product, Integer rating, String comment) {
+        Long farmerId = farmer.getId();
+
+        // 1. Check if NEW_REVIEWS event is enabled
+        if (!farmerSettingsFacade.shouldNotify(farmerId, NotificationEvent.NEW_REVIEWS)) {
+            return;
+        }
+
+        String title = "Новый отзыв: " + product.getTitle();
+        String message = "Оценка: " + rating + "★. " + (comment != null && comment.length() > 50 ? comment.substring(0, 50) + "..." : comment);
+
+        // 2. PUSH
+        if (farmerSettingsFacade.allowsChannel(farmerId, NotificationChannel.PUSH)) {
+            Notification notification = Notification.builder()
+                    .title(title)
+                    .message(message)
+                    .recipient(farmer)
+                    .read(false)
+                    .createdAt(LocalDateTime.now())
+                    .build();
+            notificationRepository.save(notification);
+            sendOrderNotification(farmer, notification);
+        }
+
+        // 3. EMAIL
+        if (farmerSettingsFacade.allowsChannel(farmerId, NotificationChannel.EMAIL)) {
+            Map<String, Object> vars = new HashMap<>();
+            vars.put("farmerName", farmer.getOfficialContactFio() != null ? farmer.getOfficialContactFio() : "Партнер");
+            vars.put("productTitle", product.getTitle());
+            vars.put("rating", rating);
+            vars.put("comment", comment);
+            vars.put("date", LocalDateTime.now().format(DateTimeFormatter.ofPattern("dd.MM.yyyy")));
+
+            mailService.sendHtmlMessage(farmer.getContactEmail(), title, "review-notification", vars);
+        }
+    }
 }

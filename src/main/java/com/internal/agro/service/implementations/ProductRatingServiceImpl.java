@@ -24,6 +24,8 @@ import org.springframework.web.multipart.MultipartFile;
 
 import java.util.List;
 
+import com.internal.agro.service.NotificationService;
+
 @Service
 @RequiredArgsConstructor
 public class ProductRatingServiceImpl implements ProductRatingService {
@@ -34,6 +36,7 @@ public class ProductRatingServiceImpl implements ProductRatingService {
     private final CustomerProfileRepository customerProfileRepository;
     private final MinioService minioService;
     private final ProductRatingMapper productRatingMapper;
+    private final NotificationService notificationService;
 
     public Page<ProductRatingDto> getProductRatings(Long productId, int page, int size) {
         Pageable pageable = PageRequest.of(page, size, Sort.by(Sort.Direction.DESC, "createdAt"));
@@ -80,6 +83,9 @@ public class ProductRatingServiceImpl implements ProductRatingService {
         }
 
         productRatingRepository.save(productRating);
+
+        // Send notification to farmer
+        notificationService.sendNewReviewNotification(product.getFarmer(), product, request.getRating(), request.getComment());
 
         return productRatingMapper.toDto(productRating);
     }

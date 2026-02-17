@@ -8,4 +8,6 @@ public interface NotificationService {
     void sendOrderNotification(FarmerProfile farmer, Notification notification);
     void sendNewOrderNotification(FarmerProfile farmer, Long orderId, Double amount);
     void sendLowStockNotification(FarmerProfile farmer, Product product);
+    void sendNewReviewNotification(FarmerProfile farmer, Product product, Integer rating, String comment);
+
 }

@@ -1,0 +1,116 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+
+<head>
+    <meta charset="UTF-8">
+    <title>Новый отзыв на Freshmat</title>
+    <style>
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: #f4f7f6;
+            margin: 0;
+            padding: 0;
+        }
+
+        .container {
+            max-width: 600px;
+            margin: 20px auto;
+            background-color: #ffffff;
+            border-radius: 12px;
+            overflow: hidden;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+        }
+
+        .header {
+            background: linear-gradient(135deg, #fbbf24 0%, #d97706 100%);
+            color: #ffffff;
+            padding: 30px 20px;
+            text-align: center;
+        }
+
+        .header h1 {
+            margin: 0;
+            font-size: 24px;
+            font-weight: 700;
+        }
+
+        .content {
+            padding: 30px;
+            color: #4a5568;
+            line-height: 1.6;
+        }
+
+        .review-box {
+            background-color: #fffbeb;
+            border-radius: 8px;
+            padding: 20px;
+            margin: 20px 0;
+            border: 1px solid #fcd34d;
+        }
+
+        .stars {
+            color: #d97706;
+            font-size: 20px;
+            letter-spacing: 2px;
+        }
+
+        .button {
+            display: inline-block;
+            padding: 12px 24px;
+            background: #d97706;
+            color: #ffffff !important;
+            text-decoration: none;
+            border-radius: 8px;
+            font-weight: bold;
+            margin-top: 20px;
+        }
+
+        .footer {
+            background-color: #f8fafc;
+            color: #a0aec0;
+            padding: 20px;
+            text-align: center;
+            font-size: 12px;
+        }
+    </style>
+</head>
+
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>Новый отзыв! ⭐</h1>
+        </div>
+        <div class="content">
+            <p>Здравствуйте, <strong th:text="${farmerName}">Фермер</strong>!</p>
+            <p>На ваш товар <strong><span th:text="${productTitle}">Товар</span></strong> только что оставили новый
+                отзыв.</p>
+
+            <div class="review-box">
+                <div class="stars">
+                    <span th:if="${rating >= 1}">★</span><span th:unless="${rating >= 1}">☆</span>
+                    <span th:if="${rating >= 2}">★</span><span th:unless="${rating >= 2}">☆</span>
+                    <span th:if="${rating >= 3}">★</span><span th:unless="${rating >= 3}">☆</span>
+                    <span th:if="${rating >= 4}">★</span><span th:unless="${rating >= 4}">☆</span>
+                    <span th:if="${rating >= 5}">★</span><span th:unless="${rating >= 5}">☆</span>
+                    <span style="color: #78350f; font-weight: bold; font-size: 16px; margin-left: 8px;"
+                        th:text="${rating + '.0'}">5.0</span>
+                </div>
+                <p style="font-style: italic; margin-top: 10px;">"<span th:text="${comment}">Отличный товар,
+                        рекомендую!</span>"</p>
+                <p style="font-size: 12px; color: #9ca3af; margin-top: 15px; text-align: right;" th:text="${date}">
+                    17.02.2026</p>
+            </div>
+
+            <p>Ответьте на отзыв, чтобы повысить лояльность покупателей.</p>
+
+            <div style="text-align: center;">
+                <a href="https://freshmat.kz/farmer/reviews" class="button">Ответить на отзыв</a>
+            </div>
+        </div>
+        <div class="footer">
+            © 2026 Freshmat - Маркетплейс для фермеров Казахстана.
+        </div>
+    </div>
+</body>
+
+</html>
