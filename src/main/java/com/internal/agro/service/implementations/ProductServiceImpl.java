@@ -79,7 +79,7 @@ public class ProductServiceImpl implements ProductService {
             String sortBy,
             String sortOrder,
             String search,
-            Long farmerId
+            List<Long> farmerIds
     ) {
         Pageable pageable = PageRequest.of(pageNumber, pageSize, getSort(sortBy, sortOrder));
 
@@ -110,8 +110,8 @@ public class ProductServiceImpl implements ProductService {
         if (minRating != null) {
             spec = spec.and((root, query, cb) -> cb.greaterThanOrEqualTo(root.get("averageRating"), minRating));
         }
-        if (farmerId != null) {
-            spec = spec.and((root, query, cb) -> cb.equal(root.get("farmer").get("id"), farmerId));
+        if (farmerIds != null && !farmerIds.isEmpty()) {
+            spec = spec.and((root, query, cb) -> root.get("farmer").get("id").in(farmerIds));
         }
 
         if (search != null && !search.isBlank()) {

@@ -60,6 +60,11 @@ public class SecurityConfig {
                         .requestMatchers(HttpMethod.GET, "/api/v1/favorites/count/*").permitAll()
 
                         .requestMatchers(
+                                "/api/v1/farmer/all",
+                                "/api/v1/farmer/{id}"
+                        ).permitAll()
+
+                        .requestMatchers(
                                 "/api/v1/products/**"
                         ).hasRole("FARMER")
 

@@ -34,7 +34,7 @@ public interface ProductService {
             String sortBy,
             String sortOrder,
             String search,
-            Long farmerId
+            List<Long> farmerIds
     );
 
     Page<ProductListDto> searchProducts(String query, Pageable pageable);
