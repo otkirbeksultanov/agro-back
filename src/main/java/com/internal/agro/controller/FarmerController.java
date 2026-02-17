@@ -94,7 +94,7 @@ public class FarmerController {
         String userId = securityUtils.getCurrentUserId();
         FarmerProfileDto updated = farmerService.updateAddress(
                 userId, req.getFarmAddress(), req.getIinBin(), req.getBankName(), req.getIbanNumber(),
-                req.getLatitude(), req.getLongitude());
+                req.getLatitude(), req.getLongitude(), req.getCity(), req.getDistrict(), req.getStreet(), req.getHouse());
         return ResponseEntity.ok(updated);
     }
 

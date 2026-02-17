@@ -169,7 +169,7 @@ public class FarmerServiceImpl implements FarmerService {
 
     @Override
     public FarmerProfileDto updateAddress(String userId, String farmAddress, String iinBin, String bankName,
-            String ibanNumber, String latitude, String longitude) {
+            String ibanNumber, String latitude, String longitude, String city, String district, String street, String house) {
         FarmerProfile entity = farmerProfileRepository.findByUserId(userId)
                 .orElseThrow(() -> new EntityNotFoundException("Profile not found"));
 
@@ -188,8 +188,9 @@ public class FarmerServiceImpl implements FarmerService {
         if (latitude != null) addr.setLatitude(Double.parseDouble(latitude));
         if (longitude != null) addr.setLongitude(Double.parseDouble(longitude));
         
-        addr.setCity("Unknown"); 
-        addr.setStreet("Unknown");
+        addr.setCity(city != null ? city : "Unknown"); 
+        addr.setStreet(street != null ? street : "Unknown");
+        addr.setDistrict(district);
 
         return farmerProfileMapper.toDto(farmerProfileRepository.save(entity));
     }
