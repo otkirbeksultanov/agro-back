@@ -195,15 +195,20 @@ public class OrderServiceImpl implements OrderService {
                 orderTotal += subTotal + deliveryPrice;
                 subOrdersList.add(subOrder);
 
-                // Trigger New Order Notification
-                notificationService.sendNewOrderNotification(farmer, subOrder.getId(), subOrder.getTotalAmount());
-                
-                // Check for Low Stock for each product
-                for (OrderItem item : subOrder.getItems()) {
-                    Product product = item.getProduct();
-                    if (product.getStockQuantity() <= 5) { // Threshold for low stock
-                        notificationService.sendLowStockNotification(farmer, product);
+                try {
+                    // Trigger New Order Notification
+                    notificationService.sendNewOrderNotification(farmer, subOrder.getId(), subOrder.getTotalAmount());
+                    
+                    // Check for Low Stock for each product
+                    for (OrderItem item : subOrder.getItems()) {
+                        Product product = item.getProduct();
+                        if (product.getStockQuantity() <= 5) { // Threshold for low stock
+                            notificationService.sendLowStockNotification(farmer, product);
+                        }
                     }
+                } catch (Exception e) {
+                    // Log error but don't fail the order creation
+                    System.err.println("Failed to send email notification for order " + order.getId() + ": " + e.getMessage());
                 }
             }
         }
