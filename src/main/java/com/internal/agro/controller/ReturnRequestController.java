@@ -10,7 +10,7 @@ import org.springframework.web.multipart.MultipartFile;
 import java.util.List;
 
 @RestController
-@RequestMapping("/api/returns")
+@RequestMapping("/api/v1/returns")
 @RequiredArgsConstructor
 public class ReturnRequestController {
 
