@@ -219,21 +219,27 @@ public class OrderServiceImpl implements OrderService {
             order.setStatus(OrderStatus.WAITING_FOR_HARVEST);
         }
 
+        if (request.getPaymentMethod() == PaymentMethod.CASH_ON_DELIVERY) {
+            order.setPaymentStatus(PaymentStatus.PENDING);
+        } else {
+            order.setPaymentStatus(PaymentStatus.ESCROWED); // Money held in marketplace
+            
+            // Record Marketplace Income only if already paid online
+            MarketplaceBalance mb = marketplaceBalanceRepository.findById(1L)
+                    .orElseGet(() -> marketplaceBalanceRepository.save(MarketplaceBalance.builder().balance(0.0).build()));
+            mb.setBalance(mb.getBalance() + orderTotal);
+            marketplaceBalanceRepository.save(mb);
+
+            transactionLogRepository.save(TransactionLog.builder()
+                    .amount(orderTotal)
+                    .type("CUSTOMER_DEPOSIT")
+                    .orderId(order.getId())
+                    .createdAt(LocalDateTime.now())
+                    .build());
+        }
+
         order.setTotalAmount(orderTotal);
         orderRepository.save(order);
-
-        // Record Marketplace Income
-        MarketplaceBalance mb = marketplaceBalanceRepository.findById(1L)
-                .orElseGet(() -> marketplaceBalanceRepository.save(MarketplaceBalance.builder().balance(0.0).build()));
-        mb.setBalance(mb.getBalance() + orderTotal);
-        marketplaceBalanceRepository.save(mb);
-
-        transactionLogRepository.save(TransactionLog.builder()
-                .amount(orderTotal)
-                .type("CUSTOMER_DEPOSIT")
-                .orderId(order.getId())
-                .createdAt(LocalDateTime.now())
-                .build());
 
         orderEventListeners.forEach(listener -> listener.onOrderCreated(order));
 
@@ -419,12 +425,62 @@ public class OrderServiceImpl implements OrderService {
         subOrderRepository.save(subOrder);
 
         // Trigger payout if transitioning to COMPLETED
-        if (OrderStatusTransition.shouldTriggerPayout(currentStatus, newStatus)) {
+        // Also handle CASH collection by Farmer here
+        if (newStatus == OrderStatus.COMPLETED && subOrder.getOrder().getPaymentMethod() == PaymentMethod.CASH_ON_DELIVERY &&
+            !Boolean.TRUE.equals(subOrder.getIsHubDelivery())) {
+             handleFarmerCashCollection(subOrder);
+        } else if (OrderStatusTransition.shouldTriggerPayout(currentStatus, newStatus)) {
             triggerPayoutForSubOrder(subOrder);
         }
 
         // Update main order status if needed
         checkAndUpdateMainOrderStatus(subOrder.getOrder());
+    }
+
+    private void handleFarmerCashCollection(SubOrder subOrder) {
+        FarmerProfile farmer = subOrder.getFarmer();
+        double totalCollected = subOrder.getTotalAmount();
+        
+        // 1. Log that farmer collected cash
+        transactionLogRepository.save(TransactionLog.builder()
+                .farmer(farmer)
+                .amount(totalCollected)
+                .type("CASH_COLLECTED_BY_FARMER")
+                .orderId(subOrder.getOrder().getId())
+                .createdAt(LocalDateTime.now())
+                .build());
+
+        // 2. Calculate marketplace commission (10%)
+        double commission = 0.0;
+        for (OrderItem item : subOrder.getItems()) {
+             if (item.getCampaign() == null || item.getCampaign().getType() != CampaignType.MARKETPLACE) {
+                 commission += (item.getPriceAtOrder() * item.getQuantity()) * 0.10;
+             }
+        }
+        
+        // 3. Deduct commission from Farmer Balance
+        FarmerBalance fb = getOrCreateBalance(farmer);
+        fb.setBalance(fb.getBalance() - commission);
+        farmerBalanceRepository.save(fb);
+
+        // 4. Add commission to Marketplace Balance
+        MarketplaceBalance mb = marketplaceBalanceRepository.findById(1L).orElseThrow();
+        mb.setBalance(mb.getBalance() + commission);
+        marketplaceBalanceRepository.save(mb);
+
+        // 5. Log commission deduction
+        transactionLogRepository.save(TransactionLog.builder()
+                .farmer(farmer)
+                .amount(-commission) // Negative amount for deduction
+                .commission(commission)
+                .type("COMMISSION_DEDUCTION")
+                .orderId(subOrder.getOrder().getId())
+                .createdAt(LocalDateTime.now())
+                .build());
+        
+        // 6. Mark payment as complete locally for this suborder context (if we tracked per suborder)
+        // Since main order payment status is shared, we check if all are paid.
+        // For now, let's assume if it completes, it's paid.
     }
 
     /**

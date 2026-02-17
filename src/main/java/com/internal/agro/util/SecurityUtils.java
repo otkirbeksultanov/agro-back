@@ -40,6 +40,10 @@ public class SecurityUtils {
         throw new IllegalStateException("Unsupported principal type: " + principal.getClass());
     }
 
+    public String getCurrentAdminId() {
+        return getCurrentUserId();
+    }
+
     public String getCurrentUsername() {
         Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
 
