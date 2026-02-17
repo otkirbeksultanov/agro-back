@@ -69,6 +69,10 @@ public class SecurityConfig {
                                 "/api/v1/products/**"
                         ).hasRole("FARMER")
 
+                        .requestMatchers(
+                                "api/v1/returns"
+                        ).hasRole("CUSTOMER")
+
                         .requestMatchers(HttpMethod.POST, "/api/v1/farmer").hasRole("CUSTOMER")
                         .requestMatchers("/api/v1/farmer/**").hasRole("FARMER")
                         .requestMatchers("/api/v1/campaigns/**").hasRole("FARMER")
