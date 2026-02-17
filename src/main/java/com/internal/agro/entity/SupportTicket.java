@@ -18,14 +18,17 @@ public class SupportTicket {
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
-    @Column(name = "user_id", nullable = false)
+    @Column(name = "user_id")
     private String userId;
+
+    @Column(name = "guest_email")
+    private String guestEmail;
 
     @Column(name = "user_name")
     private String userName;
 
     @Column(name = "user_type")
-    private String userType;
+    private String userType; // CUSTOMER, FARMER, or GUEST
 
     @Column(nullable = false)
     private String subject;

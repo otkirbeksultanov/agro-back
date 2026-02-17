@@ -32,24 +32,35 @@ public class SupportService {
 
     @Transactional
     public SupportTicketDto createTicket(CreateTicketRequest request, String userType) {
-        String userId = securityUtils.getCurrentUserId();
+        String userId = null;
+        try {
+            userId = securityUtils.getCurrentUserId();
+        } catch (Exception ignored) {
+            // Not authenticated, will be handled as guest below
+        }
         
         SupportTicket ticket = SupportTicket.builder()
                 .userId(userId)
-                .userType(userType)
+                .userType(userId != null ? userType : "GUEST")
                 .subject(request.getSubject())
                 .description(request.getDescription())
                 .status(TicketStatus.OPEN)
                 .build();
 
-        enrichUserInfo(ticket);
+        if (userId != null) {
+            enrichUserInfo(ticket);
+        } else {
+            ticket.setUserName(request.getName());
+            ticket.setGuestEmail(request.getEmail());
+        }
+
         SupportTicket saved = ticketRepository.save(ticket);
         
         // Create initial message from description
         if (request.getDescription() != null && !request.getDescription().isBlank()) {
             chatMessageRepository.save(ChatMessage.builder()
                     .ticketId(saved.getId())
-                    .senderId(userId)
+                    .senderId(userId != null ? userId : "GUEST")
                     .senderName(ticket.getUserName())
                     .senderType(SenderType.USER)
                     .content(request.getDescription())
@@ -60,9 +71,15 @@ public class SupportService {
         return mapToDto(saved);
     }
 
-    public List<SupportTicketDto> getMyTickets() {
+    public List<SupportTicketDto> getMyTickets(String userType) {
         String userId = securityUtils.getCurrentUserId();
-        return ticketRepository.findByUserIdOrderByCreatedAtDesc(userId)
+        if (userType == null || userType.isBlank()) {
+            return ticketRepository.findByUserIdOrderByCreatedAtDesc(userId)
+                    .stream()
+                    .map(this::mapToDto)
+                    .collect(Collectors.toList());
+        }
+        return ticketRepository.findByUserIdAndUserTypeOrderByCreatedAtDesc(userId, userType)
                 .stream()
                 .map(this::mapToDto)
                 .collect(Collectors.toList());
@@ -144,6 +161,7 @@ public class SupportService {
                 .id(ticket.getId())
                 .userId(ticket.getUserId())
                 .userName(ticket.getUserName())
+                .guestEmail(ticket.getGuestEmail())
                 .userType(ticket.getUserType())
                 .subject(ticket.getSubject())
                 .description(ticket.getDescription())

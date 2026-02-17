@@ -20,7 +20,6 @@ public class SupportController {
     private final SupportService supportService;
 
     @PostMapping("/tickets")
-    @PreAuthorize("hasAnyRole('FARMER', 'CUSTOMER')")
     public ResponseEntity<SupportTicketDto> createTicket(@RequestBody CreateTicketRequest request) {
         // Determine user type from authorities if needed, or just use a default
         // For now, let's assume we can differentiate by role or just pass it in
@@ -37,8 +36,8 @@ public class SupportController {
 
     @GetMapping("/tickets")
     @PreAuthorize("hasAnyRole('FARMER', 'CUSTOMER')")
-    public ResponseEntity<List<SupportTicketDto>> getMyTickets() {
-        return ResponseEntity.ok(supportService.getMyTickets());
+    public ResponseEntity<List<SupportTicketDto>> getMyTickets(@RequestParam(required = false) String userType) {
+        return ResponseEntity.ok(supportService.getMyTickets(userType));
     }
 
     @GetMapping("/tickets/{id}")

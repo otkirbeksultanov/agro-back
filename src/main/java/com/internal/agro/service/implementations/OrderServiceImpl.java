@@ -26,6 +26,7 @@ import com.internal.agro.response.order.FarmerOrderStatsResponse;
 import com.internal.agro.response.order.OrderResponse;
 import com.internal.agro.response.order.OrderStatsResponse;
 import com.internal.agro.response.order.SubOrderResponse;
+import com.internal.agro.service.NotificationService;
 import com.internal.agro.service.OrderService;
 import com.internal.agro.util.DistanceUtils;
 import com.internal.agro.util.FarmerSettingsFacade;
@@ -60,6 +61,7 @@ public class OrderServiceImpl implements OrderService {
     private final SubOrderRepository subOrderRepository;
     private final SubOrderMapper subOrderMapper;
     private final FarmerSettingsFacade farmerSettingsFacade;
+    private final NotificationService notificationService;
 
     @Override
     @Transactional
@@ -192,6 +194,17 @@ public class OrderServiceImpl implements OrderService {
                 subOrderRepository.save(subOrder);
                 orderTotal += subTotal + deliveryPrice;
                 subOrdersList.add(subOrder);
+
+                // Trigger New Order Notification
+                notificationService.sendNewOrderNotification(farmer, subOrder.getId(), subOrder.getTotalAmount());
+                
+                // Check for Low Stock for each product
+                for (OrderItem item : subOrder.getItems()) {
+                    Product product = item.getProduct();
+                    if (product.getStockQuantity() <= 5) { // Threshold for low stock
+                        notificationService.sendLowStockNotification(farmer, product);
+                    }
+                }
             }
         }
 

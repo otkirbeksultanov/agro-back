@@ -11,6 +11,7 @@ public class SupportTicketDto {
     private Long id;
     private String userId;
     private String userName;
+    private String guestEmail;
     private String userType;
     private String subject;
     private String description;

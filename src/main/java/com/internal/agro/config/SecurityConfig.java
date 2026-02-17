@@ -63,6 +63,7 @@ public class SecurityConfig {
                                 "/api/v1/farmer/all",
                                 "/api/v1/farmer/{id}"
                         ).permitAll()
+                        .requestMatchers(HttpMethod.POST, "/api/v1/support/tickets").permitAll()
 
                         .requestMatchers(
                                 "/api/v1/products/**"
