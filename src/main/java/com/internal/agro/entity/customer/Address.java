@@ -24,7 +24,6 @@ public class Address {
     @Column(nullable = false)
     private String street;
 
-    @Column(nullable = false)
     private String house;
 
     private String apartment;
