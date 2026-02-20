@@ -421,6 +421,13 @@ public class OrderServiceImpl implements OrderService {
 
         // For hub delivery: verify farmer cannot change after SHIPPED
         if (Boolean.TRUE.equals(subOrder.getIsHubDelivery())) {
+            // New restriction: Farmer cannot mark HUB as COMPLETED ever
+            if (newStatus == OrderStatus.COMPLETED && 
+                roles.contains(OrderStatusTransition.Role.FARMER) && 
+                !roles.contains(OrderStatusTransition.Role.ADMIN)) {
+                throw new BusinessException("Hub orders are completed automatically by the Marketplace system");
+            }
+
             if (roles.contains(OrderStatusTransition.Role.FARMER) &&
                     !roles.contains(OrderStatusTransition.Role.ADMIN) && // Admin can always override
                     (currentStatus == OrderStatus.IN_SORTING_CENTER ||
@@ -435,6 +442,17 @@ public class OrderServiceImpl implements OrderService {
             }
         } else {
             // NON-HUB DELIVERY (LOCAL or PICKUP)
+            
+            // New restriction: Farmer can only COMPLETED if Payment is CASH
+            if (newStatus == OrderStatus.COMPLETED && 
+                roles.contains(OrderStatusTransition.Role.FARMER) && 
+                !roles.contains(OrderStatusTransition.Role.ADMIN)) {
+                
+                if (order.getPaymentMethod() != com.internal.agro.entity.order.PaymentMethod.CASH_ON_DELIVERY) {
+                    throw new BusinessException("Online payments must be completed through the Marketplace system");
+                }
+            }
+
             // Farmer is allowed to manage until COMPLETED
             
             // Enforce specific flows
