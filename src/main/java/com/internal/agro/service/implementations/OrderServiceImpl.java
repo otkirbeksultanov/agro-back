@@ -33,6 +33,7 @@ import com.internal.agro.util.FarmerSettingsFacade;
 import com.internal.agro.util.SecurityUtils;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
+import org.springframework.security.core.Authentication;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.server.ResponseStatusException;
@@ -372,8 +373,9 @@ public class OrderServiceImpl implements OrderService {
     @Override
     public void updateSubOrderStatus(Long subOrderId, String status, String comment) {
         SubOrder subOrder = subOrderRepository.findById(subOrderId)
-                .orElseThrow(() -> new RuntimeException("Sub order not found"));
+                .orElseThrow(() -> new BusinessException("Sub order not found"));
 
+        Order order = subOrder.getOrder();
         OrderStatus currentStatus = subOrder.getStatus();
         OrderStatus newStatus = OrderStatus.valueOf(status.toUpperCase());
 
@@ -383,14 +385,14 @@ public class OrderServiceImpl implements OrderService {
         }
 
         // Determine current user's roles (ALL of them)
-        org.springframework.security.core.Authentication auth = org.springframework.security.core.context.SecurityContextHolder
+        Authentication auth = org.springframework.security.core.context.SecurityContextHolder
                 .getContext().getAuthentication();
 
-        java.util.Collection<String> authorities = auth.getAuthorities().stream()
+        Collection<String> authorities = auth.getAuthorities().stream()
                 .map(a -> a.getAuthority())
                 .collect(Collectors.toSet());
 
-        java.util.Set<OrderStatusTransition.Role> roles = OrderStatusTransition.getRolesFromAuthorities(authorities);
+        Set<OrderStatusTransition.Role> roles = OrderStatusTransition.getRolesFromAuthorities(authorities);
 
         // If user has FARMER role and this is farmer's order, verify ownership
         if (roles.contains(OrderStatusTransition.Role.FARMER)) {
