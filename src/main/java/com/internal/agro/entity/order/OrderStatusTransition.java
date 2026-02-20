@@ -27,36 +27,41 @@ public class OrderStatusTransition {
     private static final Map<OrderStatus, Map<OrderStatus, Set<Role>>> TRANSITIONS = new HashMap<>();
 
     static {
+        // Common start
         addTransition(OrderStatus.CREATED, OrderStatus.PROCESSING, Role.FARMER);
         addTransition(OrderStatus.CREATED, OrderStatus.CANCELLED, Role.FARMER, Role.ADMIN, Role.CUSTOMER);
 
-        // WAITING_FOR_HARVEST → CREATED (Farmer only when product is ready)
+        // WAITING_FOR_HARVEST (Pre-order flow)
         addTransition(OrderStatus.WAITING_FOR_HARVEST, OrderStatus.CREATED, Role.FARMER);
         addTransition(OrderStatus.WAITING_FOR_HARVEST, OrderStatus.PROCESSING, Role.FARMER);
         addTransition(OrderStatus.WAITING_FOR_HARVEST, OrderStatus.CANCELLED, Role.FARMER, Role.ADMIN, Role.CUSTOMER);
 
-        // PROCESSING → SHIPPED (Farmer only)
+        // PROCESSING → SHIPPED (HUB Delivery)
         addTransition(OrderStatus.PROCESSING, OrderStatus.SHIPPED, Role.FARMER);
+        // PROCESSING → IN_TRANSIT (LOCAL Delivery - Farmer is courier)
+        addTransition(OrderStatus.PROCESSING, OrderStatus.IN_TRANSIT, Role.FARMER);
+        // PROCESSING → READY_FOR_PICKUP (PICKUP Delivery)
+        addTransition(OrderStatus.PROCESSING, OrderStatus.READY_FOR_PICKUP, Role.FARMER);
         addTransition(OrderStatus.PROCESSING, OrderStatus.CANCELLED, Role.FARMER, Role.ADMIN);
 
-        // SHIPPED → IN_SORTING_CENTER (Admin/System for hub delivery)
+        // SHIPPED → IN_SORTING_CENTER (HUB Delivery - Admin/System accepts)
         addTransition(OrderStatus.SHIPPED, OrderStatus.IN_SORTING_CENTER, Role.ADMIN, Role.SYSTEM);
-        // SHIPPED → DELIVERED (Farmer for Local/Pickup delivery)
-        addTransition(OrderStatus.SHIPPED, OrderStatus.DELIVERED, Role.FARMER);
         addTransition(OrderStatus.SHIPPED, OrderStatus.CANCELLED, Role.ADMIN, Role.FARMER);
 
-        // IN_SORTING_CENTER → IN_TRANSIT (Courier accepts)
+        // READY_FOR_PICKUP → DELIVERED (PICKUP Delivery - Client came and took it)
+        addTransition(OrderStatus.READY_FOR_PICKUP, OrderStatus.DELIVERED, Role.FARMER, Role.ADMIN);
+        addTransition(OrderStatus.READY_FOR_PICKUP, OrderStatus.CANCELLED, Role.FARMER, Role.ADMIN);
+
+        // IN_SORTING_CENTER → IN_TRANSIT (HUB Delivery - Courier accepts)
         addTransition(OrderStatus.IN_SORTING_CENTER, OrderStatus.IN_TRANSIT, Role.COURIER);
         addTransition(OrderStatus.IN_SORTING_CENTER, OrderStatus.CANCELLED, Role.ADMIN);
 
-        // IN_TRANSIT → DELIVERED (Courier delivers)
-        addTransition(OrderStatus.IN_TRANSIT, OrderStatus.DELIVERED, Role.COURIER);
+        // IN_TRANSIT → DELIVERED (Courier or Farmer delivering)
+        addTransition(OrderStatus.IN_TRANSIT, OrderStatus.DELIVERED, Role.COURIER, Role.FARMER);
         addTransition(OrderStatus.IN_TRANSIT, OrderStatus.CANCELLED, Role.ADMIN);
 
-        // DELIVERED → COMPLETED (System auto after dispute window OR Farmer manually confirms for pickup)
+        // DELIVERED → COMPLETED
         addTransition(OrderStatus.DELIVERED, OrderStatus.COMPLETED, Role.SYSTEM, Role.ADMIN, Role.FARMER);
-
-        // COMPLETED is final - no transitions out except admin force
     }
 
     private static void addTransition(OrderStatus from, OrderStatus to, Role... roles) {

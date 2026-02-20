@@ -9,5 +9,6 @@ public enum OrderStatus {
     IN_SORTING_CENTER,
     COMPLETED,
     CANCELLED,
-    WAITING_FOR_HARVEST
+    WAITING_FOR_HARVEST,
+    READY_FOR_PICKUP
 }

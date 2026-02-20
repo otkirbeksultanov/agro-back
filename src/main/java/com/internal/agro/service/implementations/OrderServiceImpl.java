@@ -403,21 +403,33 @@ public class OrderServiceImpl implements OrderService {
         }
 
         // For hub delivery: verify farmer cannot change after SHIPPED
-        // But for LOCAL or PICKUP (non-Hub), farmer SHOULD be able to change status
-        if (Boolean.TRUE.equals(subOrder.getIsHubDelivery()) &&
-                roles.contains(OrderStatusTransition.Role.FARMER) &&
-                !roles.contains(OrderStatusTransition.Role.ADMIN) && // Admin can always override
-                (currentStatus == OrderStatus.IN_SORTING_CENTER ||
-                        currentStatus == OrderStatus.IN_TRANSIT ||
-                        currentStatus == OrderStatus.DELIVERED)) {
-            throw new BusinessException("Order is managed by Marketplace sorting center now");
-        }
-        
-        // For non-hub delivery (PICKUP, LOCAL), ensure farmer can transition SHIPPED -> DELIVERED -> COMPLETED
-        // The OrderStatusTransition util might block SHIPPED->DELIVERED for FARMER role by default,
-        // so we might need to bypass that specific check if it's a valid local delivery flow.
-        if (!Boolean.TRUE.equals(subOrder.getIsHubDelivery()) && roles.contains(OrderStatusTransition.Role.FARMER)) {
-             // Implicitly allow if we are the farmer owner (already checked above)
+        if (Boolean.TRUE.equals(subOrder.getIsHubDelivery())) {
+            if (roles.contains(OrderStatusTransition.Role.FARMER) &&
+                    !roles.contains(OrderStatusTransition.Role.ADMIN) && // Admin can always override
+                    (currentStatus == OrderStatus.IN_SORTING_CENTER ||
+                            currentStatus == OrderStatus.IN_TRANSIT ||
+                            currentStatus == OrderStatus.DELIVERED)) {
+                throw new BusinessException("Order is managed by Marketplace sorting center now");
+            }
+            // In HUB flow, Farmer should move to SHIPPED, not IN_TRANSIT or READY_FOR_PICKUP
+            if (roles.contains(OrderStatusTransition.Role.FARMER) && 
+                (newStatus == OrderStatus.IN_TRANSIT || newStatus == OrderStatus.READY_FOR_PICKUP)) {
+                throw new BusinessException("Standard delivery orders must be SHIPPED to Sorting Center first");
+            }
+        } else {
+            // NON-HUB DELIVERY (LOCAL or PICKUP)
+            // Farmer is allowed to manage until COMPLETED
+            
+            // Enforce specific flows
+            if (subOrder.getDeliveryType() == com.internal.agro.entity.product.DeliveryType.PICKUP) {
+                if (newStatus == OrderStatus.SHIPPED || newStatus == OrderStatus.IN_SORTING_CENTER || newStatus == OrderStatus.IN_TRANSIT) {
+                    throw new BusinessException("Pickup orders should move from PROCESSING to READY_FOR_PICKUP");
+                }
+            } else if (subOrder.getDeliveryType() == com.internal.agro.entity.product.DeliveryType.LOCAL) {
+                 if (newStatus == OrderStatus.SHIPPED || newStatus == OrderStatus.IN_SORTING_CENTER || newStatus == OrderStatus.READY_FOR_PICKUP) {
+                    throw new BusinessException("Local delivery orders should move from PROCESSING to IN_TRANSIT");
+                }
+            }
         }
 
         // Apply the status change
