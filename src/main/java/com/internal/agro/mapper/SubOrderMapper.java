@@ -21,6 +21,7 @@ public interface SubOrderMapper {
     @Mapping(target = "farmer", source = "farmer")
     @Mapping(target = "items", source = "items")
     @Mapping(target = "customer", source = "order.customer")
+    @Mapping(target = "paymentMethod", source = "order.paymentMethod")
     SubOrderResponse toResponse(SubOrder subOrder);
 
     List<SubOrderResponse> toResponseList(List<SubOrder> subOrders);

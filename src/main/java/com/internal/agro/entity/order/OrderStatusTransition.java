@@ -30,7 +30,8 @@ public class OrderStatusTransition {
         addTransition(OrderStatus.CREATED, OrderStatus.PROCESSING, Role.FARMER);
         addTransition(OrderStatus.CREATED, OrderStatus.CANCELLED, Role.FARMER, Role.ADMIN, Role.CUSTOMER);
 
-        // WAITING_FOR_HARVEST → PROCESSING (Farmer only when product is ready)
+        // WAITING_FOR_HARVEST → CREATED (Farmer only when product is ready)
+        addTransition(OrderStatus.WAITING_FOR_HARVEST, OrderStatus.CREATED, Role.FARMER);
         addTransition(OrderStatus.WAITING_FOR_HARVEST, OrderStatus.PROCESSING, Role.FARMER);
         addTransition(OrderStatus.WAITING_FOR_HARVEST, OrderStatus.CANCELLED, Role.FARMER, Role.ADMIN, Role.CUSTOMER);
 
