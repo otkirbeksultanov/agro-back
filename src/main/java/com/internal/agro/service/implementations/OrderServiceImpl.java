@@ -141,11 +141,28 @@ public class OrderServiceImpl implements OrderService {
                     isHubDelivery = farmerSettingsFacade.canDeliverViaHub(farmer.getId());
                 }
 
-                DeliveryType deliveryType;
+                DeliveryType deliveryType = null;
                 double deliveryPrice = 0.0;
-                if (isHubDelivery) { deliveryType = DeliveryType.INTERCITY; deliveryPrice = 1500.0; }
-                else if (hasPerishable) { deliveryType = DeliveryType.EXPRESS; deliveryPrice = 800.0; }
-                else { deliveryType = DeliveryType.LOCAL; deliveryPrice = 500.0; }
+
+                // Priority 1: User selection from request
+                if (request.getDeliverySelections() != null && request.getDeliverySelections().containsKey(farmer.getId())) {
+                    deliveryType = request.getDeliverySelections().get(farmer.getId());
+                    // Assign default prices for the selected type
+                    if (deliveryType == DeliveryType.PICKUP) deliveryPrice = 0.0;
+                    else if (deliveryType == DeliveryType.LOCAL) deliveryPrice = 500.0;
+                    else if (deliveryType == DeliveryType.EXPRESS) deliveryPrice = 800.0;
+                    else if (deliveryType == DeliveryType.INTERCITY) deliveryPrice = 1500.0;
+                }
+
+                // Priority 2: Automated fallback logic if no selection or invalid
+                if (deliveryType == null) {
+                    if (isHubDelivery) { deliveryType = DeliveryType.INTERCITY; deliveryPrice = 1500.0; }
+                    else if (hasPerishable) { deliveryType = DeliveryType.EXPRESS; deliveryPrice = 800.0; }
+                    else { deliveryType = DeliveryType.LOCAL; deliveryPrice = 500.0; }
+                }
+
+                boolean isHubFlow = (deliveryType == DeliveryType.INTERCITY || deliveryType == DeliveryType.EXPRESS);
+
 
                 boolean hasPreorder = group.stream()
                         .anyMatch(i -> i.getProduct().getListingType() != null && "PREORDER".equals(i.getProduct().getListingType().getCode()));
@@ -156,7 +173,7 @@ public class OrderServiceImpl implements OrderService {
                         .status(hasPreorder ? OrderStatus.WAITING_FOR_HARVEST : OrderStatus.CREATED)
                         .deliveryType(deliveryType)
                         .deliveryPrice(deliveryPrice)
-                        .isHubDelivery(isHubDelivery)
+                        .isHubDelivery(isHubFlow)
                         .items(new ArrayList<>())
                         .build();
 
