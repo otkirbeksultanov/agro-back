@@ -27,9 +27,12 @@ public class OrderStatusTransition {
     private static final Map<OrderStatus, Map<OrderStatus, Set<Role>>> TRANSITIONS = new HashMap<>();
 
     static {
-        // CREATED → PROCESSING (Farmer only)
         addTransition(OrderStatus.CREATED, OrderStatus.PROCESSING, Role.FARMER);
         addTransition(OrderStatus.CREATED, OrderStatus.CANCELLED, Role.FARMER, Role.ADMIN, Role.CUSTOMER);
+
+        // WAITING_FOR_HARVEST → PROCESSING (Farmer only when product is ready)
+        addTransition(OrderStatus.WAITING_FOR_HARVEST, OrderStatus.PROCESSING, Role.FARMER);
+        addTransition(OrderStatus.WAITING_FOR_HARVEST, OrderStatus.CANCELLED, Role.FARMER, Role.ADMIN, Role.CUSTOMER);
 
         // PROCESSING → SHIPPED (Farmer only)
         addTransition(OrderStatus.PROCESSING, OrderStatus.SHIPPED, Role.FARMER);
