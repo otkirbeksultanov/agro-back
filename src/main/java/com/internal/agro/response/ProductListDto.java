@@ -22,6 +22,7 @@ public class ProductListDto {
     private UnitType unit;
     private String sku;
     private Integer stockQuantity;
+    private Integer minOrderQuantity;
     private LocalDate availableFrom;
     private List<CategoryInfo> categories;
     private String farmName;

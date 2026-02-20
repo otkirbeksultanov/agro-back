@@ -104,6 +104,7 @@ public interface ProductMapper {
                                 .sku(product.getSku())
                                 .categories(toCategoryInfoList(product.getCategories()))
                                 .stockQuantity(product.getStockQuantity())
+                                .minOrderQuantity(product.getMinOrderQuantity())
                                 .availableFrom(product.getAvailableFrom())
                                 .unit(product.getUnit())
                                 .averageRating(product.getAverageRating())
